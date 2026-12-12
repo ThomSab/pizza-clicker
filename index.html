@@ -73,7 +73,7 @@ main{max-width:1240px;margin:0 auto;padding:16px;display:grid;grid-template-colu
 #pizza{display:block;margin:16px auto 6px;width:min(300px,76%);aspect-ratio:1;background:none;border:0;padding:0;border-radius:50%;transition:transform .08s;filter:drop-shadow(0 10px 0 rgba(0,0,0,.22));touch-action:manipulation}
 #pizza:hover{transform:scale(1.03) rotate(-2deg)}
 #pizza:active{transform:scale(.95)}
-#pizza svg{width:100%;height:100%;animation:spin 120s linear infinite}
+#pizza svg{width:100%;height:100%;}
 @keyframes spin{to{transform:rotate(360deg)}}
 .pill{display:inline-block;background:var(--panel);border-radius:10px;padding:4px 12px;font-size:14px;color:var(--muted);margin:2px}
 .pop{position:fixed;pointer-events:none;font-family:"Lilita One",sans-serif;font-size:24px;color:#fff;-webkit-text-stroke:1px var(--red2);text-shadow:0 2px 0 var(--red2);animation:up 1s ease-out forwards;z-index:9}
@@ -219,10 +219,11 @@ main{max-width:1240px;margin:0 auto;padding:16px;display:grid;grid-template-colu
 #map .hq:focus .ring,#map .hq.sel .ring{stroke:#ffc23a;stroke-width:4}
 #map text{font-family:Inter,sans-serif}
 @keyframes flick{from{transform:scale(1)}to{transform:scale(1.25) translateY(-1px)}}
-#map .fl{animation:flick .35s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center bottom}
+#map .fl{}
 .heatrow{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:14px;font-weight:600;flex-wrap:wrap}
 .hbar{flex:1;min-width:120px;height:14px;border-radius:7px;background:light-dark(#f0e2cf,#3a2a24);overflow:hidden}
 #heatFill{display:block;height:100%;background:linear-gradient(90deg,#ffc23a,#d7261e);width:0}
+#heatInfo{font-size:14px;margin:4px 0 0;font-weight:600;color:var(--red)}
 #compTxt{font-size:14px;color:var(--muted);margin:6px 0 0}
 .dos{background:var(--panel);border:4px solid var(--line);border-radius:18px;padding:16px}
 .dos h3{font-family:"Lilita One",sans-serif;font-weight:400;font-size:26px;margin:0;line-height:1.1}
@@ -257,7 +258,7 @@ main{max-width:1240px;margin:0 auto;padding:16px;display:grid;grid-template-colu
 .srow span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.srow span:last-child{text-align:right;font-weight:700}
 .sbar{height:12px;border-radius:6px;background:light-dark(#f0e2cf,#3a2a24);overflow:hidden}.sbar i{display:block;height:100%}
 @keyframes pulse{from{transform:scale(1)}to{transform:scale(1.2)}}
-#map .pulse{animation:pulse .7s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}
+#map .pulse{}
 </style>
 <section class="town" aria-label="Town">
   <h2>Town</h2>
@@ -266,6 +267,7 @@ main{max-width:1240px;margin:0 auto;padding:16px;display:grid;grid-template-colu
     <div>
       <svg id="map" viewBox="0 0 600 380" role="group" aria-label="Town map"></svg>
       <div class="heatrow">Police heat <span class="hbar"><i id="heatFill"></i></span><span id="heatTxt">0</span></div>
+      <p id="heatInfo" class="heatinfo"></p>
       <p id="compTxt"></p>
       <div id="share"></div>
     </div>
@@ -419,7 +421,7 @@ const NEWS=[
 // ================= state =================
 const KEY='pizzaClicker.v1';
 const fresh=()=>({pizzas:0,total:0,allTime:0,clicks:0,handmade:0,rushes:0,name:"Jasper's",b:Object.fromEntries(B.map(x=>[x.id,0])),u:[],start:Date.now(),frenzy:0,fMult:1,
-  ach:[],sig:{name:'The house special',sauce:true,cheese:true,bake:'normal',c:{}},sigCur:0,trend:{up:null,down:null,until:0,next:null},recipes:0,rv:{},pr:{},heat:0,mail:[],mailId:0,story:0,syn:null,poached:0,absorbed:0,attacked:0,caught:0,framed:0,arsons:0,hqs:0,raids:0,debuffT:0,debuffM:1,promoT:0,readCount:0,log:[],flags:{},nextFan:0,frameSel:'',br:{},events:[],arc:{},usedL:{},usedF:{},nextLetter:0,adT:0,freshT:0,secret:0,evSeq:0,nextEv:0,selfCd:0,gossip:[],rall:{},plots:[],plotSeq:0,exposed:0,defects:0,plotsHit:0,started:0,served:0,perfect:0,burnt:0,lost:0,orderEarn:0,critics:0,moves:0,saved:0});
+  ach:[],sig:{name:'The house special',sauce:true,cheese:true,bake:'normal',c:{}},sigCur:0,trend:{up:null,down:null,until:0,next:null},recipes:0,rv:{},pr:{},heat:0,mail:[],mailId:0,story:0,syn:null,poached:0,absorbed:0,attacked:0,caught:0,framed:0,arsons:0,hqs:0,raids:0,debuffT:0,debuffM:1,promoT:0,readCount:0,log:[],flags:{},nextFan:0,frameSel:'',br:{},events:[],arc:{},usedL:{},usedF:{},nextLetter:0,adT:0,freshT:0,secret:0,evSeq:0,nextEv:0,selfCd:0,gossip:[],rall:{},plots:[],plotSeq:0,exposed:0,defects:0,plotsHit:0,started:0,shutT:0,arrests:0,served:0,perfect:0,burnt:0,lost:0,orderEarn:0,critics:0,moves:0,saved:0});
 let S=fresh();
 try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);S={...S,...o,b:{...S.b,...(o.b||{})}};if(!o.allTime)S.allTime=S.total}}catch(e){}
 const has=id=>S.u.includes(id);
@@ -429,7 +431,7 @@ function totalOwned(s){return Object.values(s.b).reduce((a,b)=>a+b,0)}
 function cost(b,n){let c=0,o=S.b[b.id];for(let i=0;i<n;i++)c+=Math.ceil(b.base*1.15**(o+i));return c}
 function baseMult(){let m=1;if(has('click_web'))m*=1.1;if(has('click_app'))m*=1.25;
   m*=1+.01*S.ach.length;m*=compMult()*allyMult()*(S.syn==='in'?.95:1);m*=1+.02*S.recipes;return m}
-function frenzyM(){const n=Date.now();return (S.frenzy>n?S.fMult:1)*(S.debuffT>n?S.debuffM:1)*(S.promoT>n?1.1:1)}
+function frenzyM(){const n=Date.now();return (S.frenzy>n?S.fMult:1)*(S.debuffT>n?S.debuffM:1)*(S.promoT>n?1.1:1)*(typeof heatMult==='function'?heatMult():1)}
 function helperMult(){return 2**['cheese','pepperoni','mushroom'].filter(t=>has('t_'+t)).length}
 function bMult(b){if(b.id==='helper')return helperMult();let m=1;TIERS.forEach((_,k)=>{if(has(`b_${b.id}_${k}`))m*=2});return m}
 function perBuilding(){let p=0;if(has('t_olive'))p=.1;if(has('t_pepper'))p*=5;if(has('t_basil'))p*=10;return p}
@@ -469,20 +471,21 @@ function renderUpgrades(){
     $('upgrades').innerHTML=av.map(u=>`<button class="up" data-u="${u.id}" aria-label="${u.name}">${I[u.icon]}</button>`).join('')}
   document.querySelectorAll('.up').forEach(el=>{const u=UP.find(x=>x.id===el.dataset.u);el.classList.toggle('off',S.pizzas<u.cost)})}
 function renderToppings(){T.forEach(t=>{$('t-'+t.id).style.display=has('t_'+t.id)?'':'none'})}
+const setT=(id,t)=>{const e=$(id);if(e.textContent!==t)e.textContent=t};
 function tick(){
-  $('count').textContent=fmt(S.pizzas);
-  $('pps').textContent=fmt(pps(),1);
-  $('perClick').textContent=fmt(perClick(),1);
+  setT('count',fmt(S.pizzas));
+  setT('pps',fmt(pps(),1));
+  setT('perClick',fmt(perClick(),1));
   renderRate();
   document.title=fmt(S.pizzas)+' pizzas · Pizza clicker';
   const els=document.querySelectorAll('.bld');
   B.forEach((b,i)=>{const el=els[i];if(!el)return;
     const c=cost(b,amt);el.classList.toggle('off',S.pizzas<c);
-    const ce=el.querySelector('.cost');ce.textContent=fmt(c)+(amt>1?` for ${amt}`:'');ce.classList.toggle('ok',S.pizzas>=c);
+    const ce=el.querySelector('.cost');const ct=fmt(c)+(amt>1?` for ${amt}`:'');if(ce.textContent!==ct)ce.textContent=ct;ce.classList.toggle('ok',S.pizzas>=c);
     if(el.classList.contains('hidden')&&S.total>=b.base*.5)renderBuildings()});
   renderUpgrades();
   const left=S.frenzy-Date.now();const bf=$('buff');
-  const dl=S.debuffT-Date.now();if(left>0){bf.style.display='inline-block';bf.style.background='var(--basil)';bf.textContent=`Dinner rush! ×${S.fMult} for ${Math.ceil(left/1000)}s`}else if(dl>0){bf.style.display='inline-block';bf.style.background='var(--red)';bf.textContent=`Ovens sabotaged! −25% for ${Math.ceil(dl/1000)}s`}else bf.style.display='none';
+  const dl=S.debuffT-Date.now();if(left>0){bf.style.display='inline-block';bf.style.background='var(--basil)';bf.textContent=`Dinner rush! ×${S.fMult} for ${Math.ceil(left/1000)}s`}else if(S.shutT>Date.now()){bf.style.display='inline-block';bf.style.background='#2a130c';bf.textContent=`Closed by police: ${Math.ceil((S.shutT-Date.now())/1000)}s`}else if(dl>0){bf.style.display='inline-block';bf.style.background='var(--red)';bf.textContent=`Ovens sabotaged! −25% for ${Math.ceil(dl/1000)}s`}else bf.style.display='none';
 }
 
 // ================= clicking & buying =================
@@ -702,14 +705,16 @@ function person(x,y,s,o){
 }
 function step(e,dt,speed){const d=e.tx-e.x;if(Math.abs(d)<2){e.walk=false;return true}e.walk=true;e.dir=Math.sign(d);e.x+=Math.sign(d)*Math.min(Math.abs(d),speed*dt);e.ph+=dt*10;return false}
 let fl=0;
+let BG=null,kitVis=true,mapVis=true;
 function drawKitchen(dt,now){
   if(!W)return;const l=L();const dark=isDark();fl+=dt;
-  // wall tiles
-  g.fillStyle=dark?'#3a2a24':'#f3ece2';g.fillRect(0,0,W,l.floorY);
-  g.strokeStyle=dark?'#4a362e':'#e3d7c6';g.lineWidth=1;g.beginPath();
-  for(let y=0;y<l.floorY;y+=16){g.moveTo(0,y);g.lineTo(W,y)}for(let x=0;x<W;x+=24){g.moveTo(x,0);g.lineTo(x,l.floorY)}g.stroke();
-  // floor checker
-  for(let y=l.floorY,r=0;y<H;y+=18,r++)for(let x=0,c=0;x<W;x+=24,c++){g.fillStyle=(r+c)%2?(dark?'#241814':'#2a130c'):(dark?'#5a463c':'#efe3cf');g.fillRect(x,y,24,18)}
+  if(!BG||BG.w!==W||BG.h!==H||BG.dark!==dark){const d=devicePixelRatio||1;const c=document.createElement('canvas');c.width=Math.round(W*d);c.height=Math.round(H*d);const b=c.getContext('2d');b.setTransform(d,0,0,d,0,0);
+    b.fillStyle=dark?'#3a2a24':'#f3ece2';b.fillRect(0,0,W,l.floorY);
+    b.strokeStyle=dark?'#4a362e':'#e3d7c6';b.lineWidth=1;b.beginPath();
+    for(let y=0;y<l.floorY;y+=16){b.moveTo(0,y);b.lineTo(W,y)}for(let x=0;x<W;x+=24){b.moveTo(x,0);b.lineTo(x,l.floorY)}b.stroke();
+    for(let y=l.floorY,r=0;y<H;y+=18,r++)for(let x=0,k=0;x<W;x+=24,k++){b.fillStyle=(r+k)%2?(dark?'#241814':'#2a130c'):(dark?'#5a463c':'#efe3cf');b.fillRect(x,y,24,18)}
+    BG={w:W,h:H,dark,c}}
+  g.drawImage(BG.c,0,0,W,H);
   // dining room window
   g.save();g.beginPath();g.rect(l.winX0,l.winY0,l.winX1-l.winX0,l.winY1-l.winY0);g.clip();
   g.fillStyle=dark?'#5a1a14':'#c94a3a';g.fillRect(l.winX0,l.winY0,W,l.winY1);
@@ -1093,7 +1098,7 @@ function shady(id,k,frame){const r=rv(id),s=R(id),a=SH[k];const c=actCost(r,a.c)
   if(k==='hq'){s.closed=true;S.arsons++;S.hqs++}
   if(k==='poach')S.poached++;
   if(k==='spy'){s.spied=Date.now()+600000;S.plots.filter(p=>p.members.includes(id)).forEach(p=>revealPlot(p,'Your spy'))}
-  S.heat=Math.min(100,S.heat+a.heat*(caught?2:1));
+  S.heat=Math.min(100,S.heat+a.heat*(caught?2.5:1.5));
   if(r.beloved&&(k==='arson'||k==='hq'||k==='oven')){S.flags.rosaHit=1;S.sigCur=Math.max(-1,S.sigCur-.15);say('The whole town is upset about what happened at Mamma Rosa\'s.')}
   let msg;
   if(!caught){S.secret++;
@@ -1140,9 +1145,7 @@ function rivalAI(){
     else if(v>50&&Math.random()<.08){R(a.id).str+=2;R(b.id).str+=2}
     addPr(a.id,b.id,-v*.01)}
   rivalSocial();formPlots();plotTick();
-  S.heat=Math.max(0,S.heat-(has('d_law')?4:2));
-  if(S.heat>60&&Math.random()<(S.heat-60)/150){const lost=S.pizzas*.1;S.pizzas-=lost;S.heat-=25;S.raids++;
-    mail('Det. Ruth Marlowe','Search warrant',`My officers searched your premises today. We confiscated ${fmt(lost)} pizzas as evidence. The evidence was delicious.\n\nWe found nothing else. This time.`);logT('Police raid! 10% of your pizzas were confiscated.')}
+  S.heat=Math.max(0,S.heat-(has('d_law')?1.2:.6));heatTick();
   clampRel();renderTown()}
 
 // defense upgrades
@@ -1171,9 +1174,9 @@ A('rosaHurt','Monster','Hurt Mamma Rosa.',()=>!!S.flags.rosaHit);
 
 // ================= town map & dossier =================
 let selR='me';
-renderTown.light=()=>{$('heatFill').style.width=S.heat+'%';$('heatTxt').textContent=Math.round(S.heat)+(S.heat>60?' (raids likely)':'');const c=Math.round((1-compMult())*100);$('compTxt').textContent=(active().length?`Rivals' combined strength ${Math.round(rivalPower())} (allies count 30%) vs your ${yourStr()}. Competition is costing you ${c}% of production. Weaken rivals, ally with them or grow stronger to cut it.`:'No competition yet. Enjoy it.')};
+renderTown.light=()=>{$('heatFill').style.width=S.heat+'%';const ht=HT[heatTier()];$('heatTxt').textContent=Math.round(S.heat)+' · '+ht[1];$('heatInfo').textContent=(S.shutT>Date.now()?`Shop closed by police for ${Math.ceil((S.shutT-Date.now())/1000)}s. `:'')+ht[2];const c=Math.round((1-compMult())*100);$('compTxt').textContent=(active().length?`Rivals' combined strength ${Math.round(rivalPower())} (allies count 30%) vs your ${yourStr()}. Competition is costing you ${c}% of production. Weaken rivals, ally with them or grow stronger to cut it.`:'No competition yet. Enjoy it.')};
 function renderTown(){renderMap();renderDossier();renderShare();renderMatrix();renderPlots();
-  $('heatFill').style.width=S.heat+'%';$('heatTxt').textContent=Math.round(S.heat)+(S.heat>60?' (raids likely)':'');
+  renderTown.light();
   const c=Math.round((1-compMult())*100);$('compTxt').textContent=active().length?`Rival competition is costing you ${c}% of production.`:'No competition yet. Enjoy it.'}
 $('map').addEventListener('pointerdown',e=>{const g=e.target.closest('.hq');if(!g)return;selR=g.dataset.r;renderTown()});
 $('map').addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const g=e.target.closest('.hq');if(!g)return;e.preventDefault();selR=g.dataset.r;renderTown()});
@@ -1576,10 +1579,36 @@ function renderPlots(){const u=unit();const now=Date.now();const vis=S.plots.fil
   $('gossip').innerHTML=S.gossip.map(g=>`<li>${esc(g)}</li>`).join('')||'<li>Nothing yet.</li>'}
 $('plots').addEventListener('click',e=>{const b=e.target.closest('[data-pa]');if(!b||b.disabled)return;plotAct(+b.dataset.p,b.dataset.pa)});
 
+// ================= heat consequences =================
+const HT=[[0,'Calm','Nobody is looking at you.'],[30,'Watched','Det. Marlowe is asking questions. Shady moves are easier to trace.'],[50,'Crackdown','Police checkpoints all over town. Production −10%. Every rival resents you for bringing the heat, and the police lean on them too.'],
+ [70,'Under investigation','Production −25%. Raids confiscate your pizzas, property gets seized, allies keep their distance.'],[90,'Arrest warrant','Production −40%. You can be arrested at any moment: shop shut, pizzas seized, a branch padlocked.']];
+const heatTier=()=>HT.reduce((t,h,i)=>S.heat>=h[0]?i:t,0);
+function heatMult(){const n=Date.now();if(S.shutT>n)return .05;return [1,1,.9,.75,.6][heatTier()]}
+function heatTick(){const t=heatTier(),act=active();
+  if(t>=2){act.forEach(r=>{R(r.id).rel-=2;R(r.id).str-=1});if(Math.random()<.25)gossip(pick(['Police checkpoints on every corner of Via Roma. Everyone knows who to blame.',`${pick(act)?.shop||'A rival'} complains the police searched their kitchen "because of ${S.name}".`,'Customers are staying home. Too many sirens.']),true)}
+  if(t>=3){
+    if(Math.random()<(S.heat-60)/90){const lost=S.pizzas*.2;S.pizzas-=lost;S.heat=Math.max(0,S.heat-10);S.raids++;
+      mail('Det. Ruth Marlowe','Search warrant',`My officers searched your premises today. We confiscated ${fmt(lost)} pizzas as evidence. The evidence was delicious.\n\nWe will be back.`);logT('Police raid! 20% of your pizzas confiscated.')}
+    if(Math.random()<.15){const opts=['franchise','truck','scooter'].filter(k=>S.b[k]>0);if(opts.length){const k=pick(opts);S.b[k]--;renderBuildings();syncStaff();logT(`Police seized one of your ${B.find(b=>b.id===k).name.toLowerCase()}s as "evidence".`)}}
+    act.forEach(r=>{if(R(r.id).ally&&Math.random()<.2){R(r.id).ally=false;R(r.id).rel-=10;mail(r.owner,'I am sorry','I cannot be seen with you right now. The police have been to my shop twice. When this blows over, maybe.');logT(`${r.shop} ended your alliance. You are too hot.`)}})}
+  if(t>=4&&Math.random()<.3)arrest()}
+function arrest(){const n=Date.now();S.shutT=n+180000;const lost=S.pizzas*.3;S.pizzas-=lost;S.sigCur=Math.max(-1,S.sigCur-.5);S.arrests++;
+  const brs=DIST.filter(d=>hasBr(d.id));let lostBr='';if(brs.length){const d=pick(brs);delete S.br[d.id];lostBr=` Your ${d.name} branch was padlocked.`}
+  S.heat=55;if(S.syn==='in'){S.heat=40}
+  mail('Det. Ruth Marlowe','You are under arrest',`I told you I watch everybody.\n\nYou will spend the next few hours explaining yourself. Your shop is closed until further notice. We seized ${fmt(lost)} pizzas.${lostBr}\n\n${S.syn==='in'?'Someone with very good lawyers has already called. You will be out soon. I wonder who pays them.':'Get a good lawyer.'}`);
+  say(`ARRESTED. ${S.name} Pizzeria is shut for 3 minutes.`);logT(`You were arrested. Shop closed for 3 minutes, 30% of pizzas seized.${lostBr}`);renderTown();tick()}
+A('busted','Busted','Get arrested.',()=>S.arrests>=1);
 // ================= offline earnings =================
 if(S.saved){const secs=Math.min((Date.now()-S.saved)/1000,86400);
   if(secs>60){const got=rawPps()*secs*.1;if(got>0){gain(got);setTimeout(()=>toast(`<b>Welcome back.</b> Your staff baked ${fmt(got)} pizzas while you were away.`),600)}}}
 
+// ================= performance helpers =================
+let EP=0;const bust=()=>EP++;
+function memo(fn,ms){let t=-1e9,v,e=-1;return(...a)=>{const n=performance.now();if(n-t>ms||e!==EP){v=fn(...a);t=n;e=EP}return v}}
+rawPps=memo(rawPps,250);rawPpsNoComp=memo(rawPpsNoComp,250);yourStr=memo(yourStr,500);compMult=memo(compMult,500);allyMult=memo(allyMult,500);
+document.addEventListener('click',bust,true);
+new IntersectionObserver(es=>es.forEach(e=>{if(e.target.id==='kitchen')kitVis=e.isIntersecting;else mapVis=e.isIntersecting}),{rootMargin:'100px'}).observe($('kitchen'));
+new IntersectionObserver(es=>es.forEach(e=>{mapVis=e.isIntersecting})).observe($('map'));
 // ================= loop =================
 let lastT=Date.now(),acc=0,acc2=0,aiT=0,twT=0,lastErr=0;
 function step(){const t=Date.now();let dt=(t-lastT)/1000;lastT=t;if(dt<=0)return 0;
@@ -1590,13 +1619,14 @@ function step(){const t=Date.now();let dt=(t-lastT)/1000;lastT=t;if(dt<=0)return
   else gain(pps()*dt);
   S.sigCur+=(SIG.rating-S.sigCur)*Math.min(1,dt/(has('g_blog')?8:30));
   acc+=dt;acc2+=dt;
-  if(acc>.1){acc=0;safe(tick)}
+  if(acc>.25){acc=0;safe(tick)}
   if(acc2>1){acc2=0;[checkAch,updateTrend,checkStory,checkEvents,letterTick,eventTick].forEach(safe);
     if(++aiT>=20){aiT=0;safe(rivalAI)}
-    if(++twT>=2){twT=0;safe(()=>{SIG=evalSig();renderMap();renderShare();if(!$('dossier').contains(document.activeElement))renderDossier();renderTown.light()})}}
+    if(++twT>=3){twT=0;safe(()=>{SIG=evalSig();renderTown.light();if(mapVis){renderMap();renderShare();if(!$('dossier').contains(document.activeElement))renderDossier()}})}}
   return dt}
 function safe(fn){try{fn()}catch(e){console.error(e);const n=Date.now();if(n-lastErr>30000){lastErr=n;toast(`<b>Something broke</b> (${esc(e.message)}). The game keeps running. Tell Claude this message.`)}}}
-function loop(){let dt=0;try{dt=step()}catch(e){safe(()=>{throw e})}safe(()=>drawKitchen(Math.min(dt,.1),performance.now()));requestAnimationFrame(loop)}
+let kAcc=0,kFrame=0;
+function loop(){let dt=0;try{dt=step()}catch(e){safe(()=>{throw e})}kAcc+=dt;if(kitVis&&(++kFrame%3===0)){const d=Math.min(kAcc,.1);kAcc=0;safe(()=>drawKitchen(d,performance.now()))}requestAnimationFrame(loop)}
 setInterval(()=>{if(document.hidden)safe(step)},1000);
 S.ach=S.ach.filter(id=>ACH.some(a=>a.id===id));
 checkStory();renderTown();renderMailBadge();
