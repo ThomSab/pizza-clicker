@@ -1,0 +1,1606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pizza clicker</title>
+<meta name="claude:search" content="An idle clicker game about running a pizzeria. Click the big pizza to bake, buy helpers, ovens, scooters and franchises, and compete with rival pizzerias on a town map where rivals feud, ally, gossip and conspire with each other through gifts, alliances, buyouts, sabotage and framing, read story letters, and design a signature pizza whose rating with the town adds to or takes away from production. Unlock toppings like seafood and truffle through supplier upgrades and follow shifting food trends. An animated kitchen shows chefs, customers and delivery drivers. Includes achievements and a prestige reset. Similar to Cookie Clicker.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Kalam&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff8ee,#1b1310);--ink:light-dark(#2a130c,#fbeee0);--red:#d7261e;--red2:light-dark(#b81d16,#8f1a14);--panel:light-dark(#ffffff,#2a1c17);--line:light-dark(#ecd9c4,#4a352c);--muted:light-dark(#7a5a4a,#c8a893);--basil:#2f8f3a;--gold:#ffc23a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Lilita One",Impact,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.shop-front{background:var(--red);color:#fff}
+.awning{height:22px;background:repeating-linear-gradient(90deg,#fff 0 40px,var(--red) 40px 80px);border-bottom:4px solid var(--red2)}
+.sign{max-width:1240px;margin:0 auto;padding:14px 16px 16px;display:flex;gap:12px 24px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.sign h1{font-size:clamp(32px,6vw,48px)}
+.sign input{font:inherit;font-size:16px;background:transparent;border:0;border-bottom:2px dashed rgba(255,255,255,.5);color:#fff;width:14ch;padding:2px 0}
+.sign input:focus{outline:none;border-bottom-color:#fff}
+.sign small{display:block;opacity:.85;font-size:14px}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.tools button{background:rgba(255,255,255,.15);border:2px solid rgba(255,255,255,.5);border-radius:10px;padding:8px 14px;min-height:44px;color:#fff}
+.badge{background:#ffc23a;color:#2a130c;border-radius:9px;padding:0 7px;margin-left:6px;font-size:13px}.badge:empty{display:none}
+.tools button:hover{background:rgba(255,255,255,.28)}
+.ticker{background:var(--red2);color:#fff;font-size:14px;padding:8px 16px;text-align:center;min-height:38px}
+</style>
+<header class="shop-front">
+  <div class="awning"></div>
+  <div class="sign">
+    <div>
+      <h1><span id="bakery">Jasper's</span> Pizzeria</h1>
+      <small>Name your shop: <input id="nameIn" maxlength="24" value="Jasper's" aria-label="Pizzeria name"></small>
+    </div>
+    <div class="tools">
+      <button id="mailBtn">Mail<b id="mailN" class="badge"></b></button>
+      <button id="achBtn">Achievements</button>
+      <button id="prestBtn">New location</button>
+      <button id="statsBtn">Stats</button>
+      <button id="saveBtn">Save</button>
+      <button id="resetBtn">Reset</button>
+    </div>
+  </div>
+  <div class="ticker" id="ticker">Your oven is warm. The town is hungry.</div>
+</header>
+
+<style>
+.kitchen{background:#3a2a24;border-bottom:4px solid var(--red2)}
+#kitchen{display:block;width:100%;height:clamp(220px,30vw,300px)}
+</style>
+<section class="kitchen" aria-label="Kitchen view"><canvas id="kitchen"></canvas></section>
+
+<style>
+main{max-width:1240px;margin:0 auto;padding:16px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+.left{display:flex;flex-direction:column;gap:20px}
+.table{border-radius:18px;padding:18px 16px 22px;text-align:center;position:relative;overflow:hidden;
+ background:repeating-conic-gradient(var(--red) 0 25%,#fff 0 50%) 0 0/56px 56px;border:4px solid var(--red2)}
+:root[data-theme=dark] .table{background:repeating-conic-gradient(#7d1611 0 25%,#2a1c17 0 50%) 0 0/56px 56px}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .table{background:repeating-conic-gradient(#7d1611 0 25%,#2a1c17 0 50%) 0 0/56px 56px}}
+.counter{display:inline-block;background:var(--panel);border-radius:14px;padding:10px 20px;box-shadow:0 4px 0 rgba(0,0,0,.18)}
+.counter .big{font-size:clamp(30px,5vw,46px);color:var(--red)}
+.counter div:last-child{color:var(--muted);font-size:15px}
+#pizza{display:block;margin:16px auto 6px;width:min(300px,76%);aspect-ratio:1;background:none;border:0;padding:0;border-radius:50%;transition:transform .08s;filter:drop-shadow(0 10px 0 rgba(0,0,0,.22));touch-action:manipulation}
+#pizza:hover{transform:scale(1.03) rotate(-2deg)}
+#pizza:active{transform:scale(.95)}
+#pizza svg{width:100%;height:100%;animation:spin 120s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.pill{display:inline-block;background:var(--panel);border-radius:10px;padding:4px 12px;font-size:14px;color:var(--muted);margin:2px}
+.pop{position:fixed;pointer-events:none;font-family:"Lilita One",sans-serif;font-size:24px;color:#fff;-webkit-text-stroke:1px var(--red2);text-shadow:0 2px 0 var(--red2);animation:up 1s ease-out forwards;z-index:9}
+@keyframes up{to{transform:translateY(-70px);opacity:0}}
+#rush{position:absolute;display:none;z-index:5;background:var(--gold);color:#2a130c;border:3px solid #2a130c;border-radius:12px;padding:8px 12px;font-family:"Lilita One",sans-serif;font-size:18px;animation:wobble .6s ease-in-out infinite alternate;min-height:44px}
+@keyframes wobble{from{transform:rotate(-6deg)}to{transform:rotate(6deg) scale(1.08)}}
+#buff{font-weight:700;color:#fff;background:var(--basil);display:none}
+</style>
+<main>
+<div class="left">
+<section aria-label="Pizza clicker">
+  <div class="table" id="table">
+    <div class="counter"><div class="big"><span id="count">0</span> pizzas</div><div>per second: <b id="pps">0</b></div></div>
+    <button id="pizza" aria-label="Bake a pizza">
+      <svg viewBox="0 0 200 200" aria-hidden="true">
+        <defs><radialGradient id="crust" r=".5"><stop offset=".82" stop-color="#f2b25c"/><stop offset=".95" stop-color="#c97a2c"/><stop offset="1" stop-color="#9c5419"/></radialGradient></defs>
+        <circle cx="100" cy="100" r="96" fill="url(#crust)"/>
+        <circle cx="100" cy="100" r="80" fill="#c9301f"/>
+        <g id="t-cheese" style="display:none"><path d="M100 26c22 0 30 8 44 12s28 22 28 42-4 30-10 42-20 26-40 32-36 2-50-6-26-22-30-40 0-34 10-46 26-36 48-36z" fill="#ffd766"/><circle cx="70" cy="70" r="7" fill="#ffe7a0"/><circle cx="130" cy="120" r="9" fill="#ffe7a0"/><circle cx="90" cy="140" r="6" fill="#ffe7a0"/></g>
+        <g id="t-pepperoni" style="display:none" fill="#a61b14"><circle cx="72" cy="62" r="12"/><circle cx="128" cy="66" r="12"/><circle cx="100" cy="100" r="12"/><circle cx="62" cy="122" r="12"/><circle cx="138" cy="122" r="12"/><circle cx="102" cy="148" r="12"/></g>
+        <g id="t-mushroom" style="display:none" fill="#e8d6c0" stroke="#8a6a4a" stroke-width="2"><path d="M90 74a10 10 0 0 1 20 0z"/><path d="M48 96a10 10 0 0 1 20 0z"/><path d="M132 96a10 10 0 0 1 20 0z"/><path d="M80 126a10 10 0 0 1 20 0z"/><path d="M114 150a10 10 0 0 1 20 0z"/></g>
+        <g id="t-olive" style="display:none" fill="none" stroke="#1d1a17" stroke-width="4"><circle cx="100" cy="48" r="5"/><circle cx="56" cy="82" r="5"/><circle cx="150" cy="88" r="5"/><circle cx="120" cy="104" r="5"/><circle cx="80" cy="152" r="5"/><circle cx="144" cy="146" r="5"/></g>
+        <g id="t-pepper" style="display:none" fill="none" stroke="#2f8f3a" stroke-width="4" stroke-linecap="round"><path d="M84 46q8 6 16 0"/><path d="M40 108q6 8 14 4"/><path d="M114 80q8 6 14 0"/><path d="M118 168q6-6 14-2"/><path d="M70 98q6 6 12 0"/></g>
+        <g id="t-basil" style="display:none" fill="#2f8f3a"><ellipse cx="88" cy="88" rx="9" ry="5" transform="rotate(-30 88 88)"/><ellipse cx="150" cy="104" rx="9" ry="5" transform="rotate(40 150 104)"/><ellipse cx="62" cy="146" rx="9" ry="5" transform="rotate(10 62 146)"/><ellipse cx="124" cy="44" rx="9" ry="5" transform="rotate(-60 124 44)"/></g>
+        <g id="t-pineapple" style="display:none" fill="#ffe34d" stroke="#d4a017" stroke-width="2"><path d="M60 58l10-4 4 10-10 4z"/><path d="M110 120l10-4 4 10-10 4z"/><path d="M144 70l10-4 4 10-10 4z"/><path d="M92 166l10-4 4 10-10 4z"/><path d="M36 92l10-4 4 10-10 4z"/></g>
+        <g stroke="#9c5419" stroke-width="1.5" opacity=".35"><path d="M100 20v160M20 100h160M43 43l114 114M157 43L43 157"/></g>
+      </svg>
+    </button>
+    <span class="pill">+<b id="perClick">1</b> per click</span>
+    <span class="pill">Signature <b id="repTxt">0%</b></span>
+    <span class="pill" id="buff"></span>
+    <button id="rush" aria-label="Rush order">☎ Rush order!</button>
+  </div>
+</section>
+
+<style>
+.sig{background:var(--panel);border:4px solid var(--line);border-radius:18px;padding:16px}
+.sig h2{font-size:30px;color:var(--red)}
+.sig .hint{color:var(--muted);font-size:14px;margin:4px 0 10px}
+.signame{font:inherit;font-family:"Lilita One",sans-serif;font-size:24px;border:0;border-bottom:2px dashed var(--line);background:transparent;color:var(--ink);width:100%;padding:2px 0}
+.signame:focus{outline:none;border-bottom-color:var(--red)}
+.make{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:14px;margin-top:12px;align-items:start}
+@media(max-width:560px){.make{grid-template-columns:minmax(0,1fr)}}
+#mk{width:100%;max-width:280px;margin:0 auto;display:block;aspect-ratio:1;background:repeating-linear-gradient(45deg,#c9955f 0 10px,#c08a53 10px 20px);border-radius:16px;padding:8px;transition:filter .4s}
+.bins{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:6px}
+.bin{display:flex;border:2px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg)}
+.bin button{border:0;background:none;min-height:42px;font-size:14px;display:flex;align-items:center;gap:6px;padding:2px 8px;text-align:left}
+.bin .add{flex:1}
+.bin .sub{border-left:2px solid var(--line);width:38px;justify-content:center;font-weight:700}
+.bin button:hover{background:light-dark(#fff1dc,#3a2a24)}
+.bin.on{border-color:var(--gold)}
+.bin svg{width:24px;height:24px;flex:none}
+.bin em{margin-left:auto;font-style:normal;font-weight:700;color:var(--red)}
+.bin.trend{box-shadow:0 0 0 2px var(--basil)}
+.bin.out{box-shadow:0 0 0 2px var(--red)}
+.bakes{display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap;font-weight:600}
+.rate{margin-top:14px}
+.rnum{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.rnum .big{font-size:38px}
+.rbar{position:relative;height:18px;border-radius:9px;background:light-dark(#f0e2cf,#3a2a24);margin-top:6px}
+.rbar::after{content:"";position:absolute;left:50%;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
+#rFill{position:absolute;top:0;bottom:0;border-radius:9px}
+#rTgt{position:absolute;top:-6px;width:0;height:0;border:7px solid transparent;border-top-color:var(--ink);transform:translateX(-7px)}
+.rlab{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+.trendbox{font-size:14px;background:var(--bg);border-radius:10px;padding:8px 12px;margin-top:10px}
+.revs{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:6px}
+.revs li{background:var(--bg);border-radius:10px;padding:8px 12px;font-size:14px}
+.revs .st{color:#e0a100;letter-spacing:1px;margin-right:6px}
+.revs small{color:var(--muted)}
+</style>
+<section class="sig" aria-label="Signature pizza">
+  <h2>Signature pizza</h2>
+  <p class="hint">Your house special. The town rates it, and the rating adds to or takes away from your pizzas per second. Word of mouth needs time to catch up after a change. Supplier upgrades unlock new toppings.</p>
+  <input class="signame" id="sigName" maxlength="30" aria-label="Signature pizza name">
+  <div class="make">
+    <svg id="mk" viewBox="0 0 200 200" aria-label="Your signature pizza">
+      <circle cx="100" cy="100" r="88" fill="#f2c27a" stroke="#d99a4a" stroke-width="6"/>
+      <circle id="mkSauce" cx="100" cy="100" r="76" fill="#c9301f" style="display:none"/>
+      <path id="mkCheese" style="display:none" d="M100 30c22 0 30 8 42 12s26 20 26 40-4 28-10 40-18 24-38 30-34 2-48-6-24-20-28-38 0-32 10-44 24-34 46-34z" fill="#ffd766"/>
+      <g id="mkTop"></g>
+    </svg>
+    <div><div class="bins" id="bins"></div><p class="hint" id="lockHint"></p></div>
+  </div>
+  <div class="bakes">Bake <span class="amt" id="bakeSel" role="group" aria-label="Bake level"><button data-k="light">Light</button><button data-k="normal">Normal</button><button data-k="well">Well done</button></span></div>
+  <div class="rate">
+    <div class="rnum"><span><span class="big" id="rPct">0%</span> rating</span><span id="rPps"></span></div>
+    <div class="rbar"><i id="rFill"></i><b id="rTgt"></b></div>
+    <div class="rlab"><span>Hated</span><span>Loved</span></div>
+  </div>
+  <div class="trendbox" id="trend"></div>
+  <ul class="revs" id="revs"></ul>
+</section>
+</div>
+
+<style>
+.shop{display:flex;flex-direction:column;gap:16px}
+.shop h2{font-size:30px;color:var(--red);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.amt{display:flex;border:2px solid var(--line);border-radius:10px;overflow:hidden;font-family:Inter,sans-serif;font-size:14px}
+.amt button{background:var(--panel);border:0;padding:6px 12px;min-height:40px}
+.amt button[aria-pressed=true]{background:var(--red);color:#fff}
+#upgrades{display:flex;flex-wrap:wrap;gap:8px;min-height:60px;background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:10px}
+#upgrades:empty::after{content:"New upgrades appear as your pizzeria grows.";color:var(--muted);font-size:14px;align-self:center}
+.up{width:56px;height:56px;border-radius:12px;border:2px solid var(--line);background:var(--bg);display:grid;place-items:center}
+.up svg{width:36px;height:36px}
+.up.off{opacity:.45}
+.up:hover:not(.off){border-color:var(--red)}
+#tip{position:fixed;z-index:10;max-width:260px;background:#2a130c;color:#fbeee0;border-radius:10px;padding:10px 12px;font-size:14px;pointer-events:none;display:none;box-shadow:0 6px 20px rgba(0,0,0,.3)}
+#tip b{font-family:"Lilita One",sans-serif;font-weight:400;font-size:18px;display:block}
+#tip .c{color:var(--gold)}
+#buildings{display:flex;flex-direction:column;gap:8px}
+.bld{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;text-align:left;background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:8px 14px 8px 8px;min-height:68px}
+.bld:hover:not(.off){border-color:var(--red)}
+.bld.off{opacity:.55;cursor:not-allowed}
+.bld.hidden{opacity:.45}.bld.hidden .ic svg{filter:brightness(0)}
+.bld .ic{width:52px;height:52px;border-radius:10px;background:var(--bg);display:grid;place-items:center}
+.bld .ic svg{width:40px;height:40px}
+.bld .nm{font-family:"Lilita One",sans-serif;font-size:20px;line-height:1.1}
+.bld .cost{font-size:14px;color:var(--muted)}
+.bld .cost.ok{color:var(--basil);font-weight:700}
+.bld .own{font-family:"Lilita One",sans-serif;font-size:32px;color:var(--line)}
+.bld:not(.off) .own{color:var(--red)}
+</style>
+<section class="shop" aria-label="Shop">
+  <div><h2>Upgrades</h2><div id="upgrades"></div></div>
+  <div>
+    <h2>Staff &amp; kitchen
+      <span class="amt" id="buyAmt" role="group" aria-label="Buy amount"><button data-n="1" aria-pressed="true">×1</button><button data-n="10" aria-pressed="false">×10</button><button data-n="100" aria-pressed="false">×100</button></span>
+    </h2>
+    <div id="buildings"></div>
+  </div>
+</section>
+</main>
+
+<style>
+.town{max-width:1240px;margin:0 auto;padding:0 16px 16px}
+.town h2{font-size:30px;color:var(--red)}
+.town .hint{color:var(--muted);font-size:14px;margin:4px 0 10px;max-width:70ch}
+.tgrid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:860px){.tgrid{grid-template-columns:minmax(0,1fr)}}
+#map{width:100%;display:block;border-radius:16px;border:4px solid var(--line)}
+#map .hq{cursor:pointer}
+#map .hq:focus{outline:none}
+#map .hq:focus .ring,#map .hq.sel .ring{stroke:#ffc23a;stroke-width:4}
+#map text{font-family:Inter,sans-serif}
+@keyframes flick{from{transform:scale(1)}to{transform:scale(1.25) translateY(-1px)}}
+#map .fl{animation:flick .35s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center bottom}
+.heatrow{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:14px;font-weight:600;flex-wrap:wrap}
+.hbar{flex:1;min-width:120px;height:14px;border-radius:7px;background:light-dark(#f0e2cf,#3a2a24);overflow:hidden}
+#heatFill{display:block;height:100%;background:linear-gradient(90deg,#ffc23a,#d7261e);width:0}
+#compTxt{font-size:14px;color:var(--muted);margin:6px 0 0}
+.dos{background:var(--panel);border:4px solid var(--line);border-radius:18px;padding:16px}
+.dos h3{font-family:"Lilita One",sans-serif;font-weight:400;font-size:26px;margin:0;line-height:1.1}
+.dos .who{color:var(--muted);font-size:14px;margin:2px 0 8px}
+.dos p{font-size:14px;margin:6px 0}
+.dos dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;font-size:14px;margin:8px 0}
+.dos dt{color:var(--muted)}.dos dd{margin:0;font-weight:700;text-align:right}
+.relbar{position:relative;height:12px;border-radius:6px;background:light-dark(#f0e2cf,#3a2a24);margin:4px 0 2px}
+.relbar::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
+.relbar i{position:absolute;top:0;bottom:0;border-radius:6px}
+.dos h4{margin:12px 0 6px;font-size:14px}
+.acts2{display:grid;gap:6px}
+.act{display:flex;justify-content:space-between;gap:10px;border:2px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 12px;min-height:44px;text-align:left;width:100%;font-size:14px}
+.act span:last-child{color:var(--muted);white-space:nowrap}
+.act.shady{border-color:light-dark(#e7b4ae,#6b2a24)}
+.act:hover:not(:disabled){border-color:var(--red)}
+.act:disabled{opacity:.45;cursor:not-allowed}
+.frame{display:flex;align-items:center;gap:8px;font-size:14px;margin:6px 0;flex-wrap:wrap}
+.frame select{font:inherit;font-size:16px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:6px 8px;min-height:44px}
+.log{list-style:none;padding:0;margin:0;font-size:13px;color:var(--muted);display:grid;gap:4px}
+.feuds{font-size:13px;display:grid;gap:4px}
+.frow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px}.frow .relbar{grid-column:1/-1;height:6px;margin:2px 0 4px}.ally{color:#b07d00}
+.town h3.sub{font-family:"Lilita One",sans-serif;font-weight:400;font-size:24px;margin:0 0 4px;color:var(--red)}
+.mx{border-collapse:collapse;font-size:13px;width:100%}.mx th,.mx td{padding:6px 4px;text-align:center;border:1px solid var(--line);min-width:50px}
+.mx thead th{font-size:12px}.mx tbody th{text-align:left;white-space:nowrap;padding-right:8px}.mx td.d{color:var(--muted)}
+.plot{border:2px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;background:var(--panel)}.plot.me{border-color:var(--red)}.plot.mine{border-color:var(--gold)}
+.plot p{font-size:14px;margin:4px 0}.plot small{color:var(--muted)}
+.pbar{height:8px;border-radius:4px;background:light-dark(#f0e2cf,#3a2a24);overflow:hidden;margin:6px 0 8px}.pbar i{display:block;height:100%;background:var(--red)}
+.gl li{padding:4px 0;border-bottom:1px solid var(--line)}
+#share h4{margin:14px 0 6px;font-size:14px}
+.srow{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr) 3em;gap:8px;align-items:center;font-size:13px;margin-bottom:4px}
+.srow span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.srow span:last-child{text-align:right;font-weight:700}
+.sbar{height:12px;border-radius:6px;background:light-dark(#f0e2cf,#3a2a24);overflow:hidden}.sbar i{display:block;height:100%}
+@keyframes pulse{from{transform:scale(1)}to{transform:scale(1.2)}}
+#map .pulse{animation:pulse .7s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}
+</style>
+<section class="town" aria-label="Town">
+  <h2>Town</h2>
+  <p class="hint">Rival pizzerias take a cut of your customers, more so when they are stronger than you. The town grows as you do, and things happen on the map: click the yellow markers. Befriend them, buy them out, or deal with them less politely. Every shady move risks being traced back to you and raises police heat. You can try to pin it on someone else.</p>
+  <div class="tgrid">
+    <div>
+      <svg id="map" viewBox="0 0 600 380" role="group" aria-label="Town map"></svg>
+      <div class="heatrow">Police heat <span class="hbar"><i id="heatFill"></i></span><span id="heatTxt">0</span></div>
+      <p id="compTxt"></p>
+      <div id="share"></div>
+    </div>
+    <div class="dos" id="dossier"></div>
+  </div>
+  <div class="tgrid" style="margin-top:20px">
+    <div><h3 class="sub">Who's who</h3><p class="hint">How everyone in town feels about everyone else, from −100 to 100. Gold means a formal alliance. Rivals act on these feelings: they help friends, attack enemies and plot together.</p><div class="scroll"><table class="mx" id="mx"></table></div></div>
+    <div><h3 class="sub">Conspiracies</h3><div id="plots"></div><h3 class="sub" style="margin-top:14px">Town gossip</h3><ul class="log gl" id="gossip"></ul></div>
+  </div>
+</section>
+
+
+<style>
+footer{max-width:1240px;margin:0 auto;padding:8px 16px 24px;color:var(--muted);font-size:13px}
+.dlg{position:fixed;inset:0;background:rgba(20,8,5,.55);display:none;place-items:center;z-index:20;padding:16px}
+.dlg.on{display:grid}
+.card{background:var(--panel);border-radius:16px;padding:22px;max-width:480px;width:100%;border:4px solid var(--red);max-height:90vh;overflow:auto}
+.card.wide{max-width:760px}
+.card h2{font-size:30px;color:var(--red);margin-bottom:10px}
+.card dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;margin:0 0 16px}
+.card dt{color:var(--muted)}.card dd{margin:0;font-weight:700;text-align:right}
+.card .row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px}
+.card button{border:2px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 16px;min-height:44px}
+.card button.danger{background:var(--red);color:#fff;border-color:var(--red2)}
+.card button:disabled{opacity:.5;cursor:not-allowed}
+.achs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.ach{border:2px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px;line-height:1.3}
+.ach b{display:block;font-size:14px}
+.ach.got{border-color:var(--gold);background:light-dark(#fff4d6,#3a2c14)}
+.ach:not(.got){color:var(--muted)}
+#toast{position:fixed;right:16px;bottom:16px;z-index:30;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+#toast div{background:#2a130c;color:#fbeee0;border-left:6px solid var(--gold);border-radius:10px;padding:10px 14px;font-size:14px;max-width:300px;animation:tin .3s}
+#toast b{color:var(--gold)}
+@keyframes tin{from{transform:translateY(20px);opacity:0}}
+</style>
+<footer>Progress saves in this browser every 10 seconds. While the page is closed, the pizzeria keeps baking at 10% speed for up to a day. Inspired by Cookie Clicker.</footer>
+<style>
+.mgrid{display:grid;grid-template-columns:minmax(0,230px) minmax(0,1fr);gap:14px}
+@media(max-width:640px){.mgrid{grid-template-columns:minmax(0,1fr)}#mlist{max-height:30vh!important}}
+#mlist{display:flex;flex-direction:column;gap:4px;max-height:60vh;overflow:auto}
+.mi{text-align:left;border:2px solid var(--line);background:var(--bg);border-radius:10px;padding:6px 10px;font-size:13px;line-height:1.3;min-height:44px}
+.mi b{display:block}.mi.un{border-left:6px solid var(--red)}.mi.on{border-color:var(--red)}
+#mread{background:#fffdf6;color:#2a130c;border-radius:10px;padding:16px 20px;font:18px/1.5 Kalam,cursive;max-height:60vh;overflow:auto;box-shadow:inset 0 0 0 1px #e2d3b8}
+#mread h3{font:400 24px/1.1 "Lilita One",sans-serif;margin:0 0 4px;color:#b81d16}
+#mread .from{font:14px Inter,sans-serif;color:#7a5a4a;margin:0 0 10px}
+#mread p{margin:0 0 10px}
+#mread .done{font:600 14px Inter,sans-serif;color:#2f8f3a}
+</style>
+<div class="dlg" id="mailDlg" role="dialog" aria-modal="true" aria-labelledby="mlH"><div class="card wide"><h2 id="mlH">Mail</h2><div class="mgrid"><div id="mlist"></div><article id="mread"></article></div><div class="row"><button data-close>Close</button></div></div></div>
+<div class="dlg" id="statsDlg" role="dialog" aria-modal="true" aria-labelledby="stH"><div class="card"><h2 id="stH">Stats</h2><dl id="statList"></dl><div class="row"><button data-close>Close</button></div></div></div>
+<div class="dlg" id="achDlg" role="dialog" aria-modal="true" aria-labelledby="acH"><div class="card wide"><h2 id="acH">Achievements</h2><p id="achSum"></p><div class="achs" id="achList"></div><div class="row"><button data-close>Close</button></div></div></div>
+<div class="dlg" id="presDlg" role="dialog" aria-modal="true" aria-labelledby="prH"><div class="card"><h2 id="prH">Open a new location</h2><p>Sell this pizzeria and start over across town. You keep your name, achievements, half your reputation, and Nonna's recipes. Each recipe adds 2% to all production, forever.</p><dl id="presList"></dl><div class="row"><button data-close>Not yet</button><button class="danger" id="doPres">Sell and move</button></div></div></div>
+<div class="dlg" id="resetDlg" role="dialog" aria-modal="true" aria-labelledby="rsH"><div class="card"><h2 id="rsH">Close the pizzeria?</h2><p>This wipes everything, including achievements and recipes. It cannot be undone.</p><div class="row"><button data-close>Keep baking</button><button class="danger" id="doReset">Wipe everything</button></div></div></div>
+<div id="tip"></div>
+<div id="toast" aria-live="polite"></div>
+
+<script>
+{
+// ================= icons =================
+const I={
+helper:'<svg viewBox="0 0 40 40"><circle cx="20" cy="14" r="8" fill="#f2c09a"/><path d="M8 38c0-9 5-14 12-14s12 5 12 14z" fill="#fff" stroke="#d7261e" stroke-width="2"/><path d="M12 9h16l-2-6H14z" fill="#d7261e"/></svg>',
+chef:'<svg viewBox="0 0 40 40"><path d="M10 14a6 6 0 0 1 4-10 7 7 0 0 1 12 0 6 6 0 0 1 4 10v4H10z" fill="#fff" stroke="#bbb"/><circle cx="20" cy="23" r="7" fill="#e8a87c"/><path d="M15 25q5 3 10 0" stroke="#3a2218" stroke-width="2" fill="none"/><path d="M8 40c0-7 5-10 12-10s12 3 12 10z" fill="#fff" stroke="#bbb"/></svg>',
+oven:'<svg viewBox="0 0 40 40"><path d="M4 36V20a16 16 0 0 1 32 0v16z" fill="#b5532f"/><path d="M12 36v-8a8 8 0 0 1 16 0v8z" fill="#2a130c"/><path d="M16 34q4-10 8 0" fill="#ff8a1e"/><path d="M18 34q2-6 4 0" fill="#ffd23a"/></svg>',
+scooter:'<svg viewBox="0 0 52 40"><circle cx="11" cy="32" r="6" fill="#2a130c"/><circle cx="41" cy="32" r="6" fill="#2a130c"/><path d="M8 28h30l6-14h-6" stroke="#d7261e" stroke-width="5" fill="none" stroke-linejoin="round"/><rect x="6" y="12" width="16" height="12" rx="2" fill="#d7261e"/><circle cx="31" cy="8" r="5" fill="#ffc23a"/></svg>',
+truck:'<svg viewBox="0 0 40 40"><rect x="2" y="10" width="26" height="20" rx="3" fill="#ffc23a"/><path d="M28 16h6l4 6v8H28z" fill="#d7261e"/><circle cx="10" cy="32" r="4" fill="#2a130c"/><circle cx="30" cy="32" r="4" fill="#2a130c"/><circle cx="15" cy="20" r="6" fill="#f2b25c"/><circle cx="15" cy="20" r="4" fill="#c9301f"/></svg>',
+franchise:'<svg viewBox="0 0 40 40"><rect x="4" y="14" width="32" height="24" fill="#fff" stroke="#bbb"/><path d="M2 14h36l-3-8H5z" fill="#d7261e"/><rect x="15" y="24" width="10" height="14" fill="#2a130c"/><rect x="7" y="20" width="6" height="6" fill="#9bd4f5"/><rect x="27" y="20" width="6" height="6" fill="#9bd4f5"/></svg>',
+factory:'<svg viewBox="0 0 40 40"><path d="M2 38V20l10 6v-6l10 6v-6l10 6V6h6v32z" fill="#7a5a4a"/><rect x="6" y="30" width="5" height="5" fill="#ffc23a"/><rect x="16" y="30" width="5" height="5" fill="#ffc23a"/><rect x="26" y="30" width="5" height="5" fill="#ffc23a"/></svg>',
+mine:'<svg viewBox="0 0 40 40"><path d="M2 38L14 14l8 10 6-8 10 22z" fill="#8a6a4a"/><path d="M8 38l6-12 6 12z" fill="#2a130c"/><path d="M24 26l5 3-2 5-5-2z" fill="#ffd766"/></svg>',
+portal:'<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" fill="#3b1a5a"/><circle cx="20" cy="20" r="12" fill="#7b3fb0"/><circle cx="20" cy="20" r="7" fill="#f2b25c"/><circle cx="20" cy="20" r="5" fill="#c9301f"/></svg>',
+uni:'<svg viewBox="0 0 40 40"><path d="M2 16L20 8l18 8-18 8z" fill="#2a130c"/><path d="M10 20v8c0 4 20 4 20 0v-8l-10 4z" fill="#4a352c"/><path d="M36 16v10" stroke="#ffc23a" stroke-width="2"/><circle cx="36" cy="27" r="2" fill="#ffc23a"/></svg>',
+timeoven:'<svg viewBox="0 0 40 40"><path d="M4 36V20a16 16 0 0 1 32 0v16z" fill="#3b6fb0"/><circle cx="20" cy="24" r="9" fill="#fff"/><path d="M20 24v-6M20 24l4 3" stroke="#2a130c" stroke-width="2"/></svg>',
+cheese:'<svg viewBox="0 0 40 40"><path d="M4 30L34 10v20z" fill="#ffd766" stroke="#d4a017" stroke-width="2"/><circle cx="24" cy="22" r="3" fill="#e8b830"/></svg>',
+sauce:'<svg viewBox="0 0 40 40"><circle cx="20" cy="22" r="14" fill="#c9301f"/><path d="M16 4h8l-1 10h-6z" fill="#8a6a4a"/></svg>',
+pepperoni:'<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="14" fill="#a61b14"/><circle cx="15" cy="15" r="2" fill="#e06a5a"/><circle cx="24" cy="23" r="2.5" fill="#e06a5a"/></svg>',
+mushroom:'<svg viewBox="0 0 40 40"><path d="M6 22a14 14 0 0 1 28 0z" fill="#c9a27a"/><rect x="15" y="22" width="10" height="12" rx="3" fill="#efe0cc"/></svg>',
+olive:'<svg viewBox="0 0 40 40"><ellipse cx="20" cy="20" rx="11" ry="14" fill="#1d1a17"/><ellipse cx="20" cy="20" rx="4" ry="5" fill="#d7261e"/></svg>',
+pepper:'<svg viewBox="0 0 40 40"><path d="M14 8q6-4 8 2c10 2 12 12 6 24q-4 4-10 0C10 26 8 14 14 8z" fill="#2f8f3a"/></svg>',
+ham:'<svg viewBox="0 0 40 40"><rect x="8" y="8" width="24" height="24" rx="4" fill="#f29aa0"/><path d="M12 16h16M12 24h12" stroke="#fbc8cb" stroke-width="2"/></svg>',
+onion:'<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="13" fill="none" stroke="#a35fa8" stroke-width="4"/><circle cx="20" cy="20" r="6" fill="none" stroke="#c98fce" stroke-width="3"/></svg>',
+basil:'<svg viewBox="0 0 40 40"><path d="M20 36C6 26 8 10 20 4c12 6 14 22 0 32z" fill="#2f8f3a"/><path d="M20 34V8" stroke="#1f6a28" stroke-width="2"/></svg>',
+pineapple:'<svg viewBox="0 0 40 40"><ellipse cx="20" cy="26" rx="10" ry="12" fill="#ffc23a"/><path d="M14 20l12 12M26 20L14 32" stroke="#d4a017" stroke-width="1.5"/><path d="M20 14l-6-10 6 4 6-4z" fill="#2f8f3a"/></svg>',
+jalapeno:'<svg viewBox="0 0 40 40"><path d="M10 30q-4-14 16-22l4 2q-2 22-20 20z" fill="#5aa832"/><path d="M26 8l4-4" stroke="#5a3a1a" stroke-width="3"/></svg>',
+salami:'<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="15" fill="#8e2a3a"/><circle cx="14" cy="16" r="2.5" fill="#f2d0d4"/><circle cx="24" cy="24" r="2" fill="#f2d0d4"/><circle cx="25" cy="13" r="1.6" fill="#f2d0d4"/><circle cx="15" cy="27" r="1.6" fill="#f2d0d4"/></svg>',
+seafood:'<svg viewBox="0 0 40 40"><path d="M10 26a12 12 0 1 1 16 -16" fill="none" stroke="#f58b5c" stroke-width="8" stroke-linecap="round"/><path d="M26 10l6-5M27 12l7-2" stroke="#e0663a" stroke-width="2"/></svg>',
+anchovy:'<svg viewBox="0 0 40 40"><path d="M4 20q14-10 26 0q-12 10-26 0z" fill="#8a8f96"/><path d="M30 20l7-6v12z" fill="#6a6f76"/><circle cx="10" cy="19" r="1.5" fill="#222"/></svg>',
+truffle:'<svg viewBox="0 0 40 40"><circle cx="20" cy="21" r="13" fill="#2a1a12"/><circle cx="15" cy="17" r="2" fill="#5a3a2a"/><circle cx="24" cy="25" r="2" fill="#5a3a2a"/><circle cx="23" cy="14" r="1.5" fill="#5a3a2a"/></svg>',
+gold:'<svg viewBox="0 0 40 40"><path d="M6 14l14-8 14 10-6 16-18 2z" fill="#f5d061" stroke="#c99a1a" stroke-width="2"/><path d="M14 14l10 4" stroke="#fff3b0" stroke-width="2"/></svg>',
+star:'<svg viewBox="0 0 40 40"><path d="M20 3l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z" fill="#ffc23a" stroke="#d4a017"/></svg>'
+};
+
+// ================= data =================
+const B=[
+ {id:'helper',name:'Topping helper',base:15,pps:.1,desc:'Sprinkles cheese on a pizza now and then.'},
+ {id:'chef',name:'Pizza chef',base:100,pps:1,desc:'Tosses dough, sings a little.'},
+ {id:'oven',name:'Brick oven',base:1100,pps:8,desc:'Wood-fired. 90 seconds per pizza.'},
+ {id:'scooter',name:'Delivery scooter',base:12000,pps:47,desc:'Thirty minutes or less, mostly.'},
+ {id:'truck',name:'Food truck',base:130000,pps:260,desc:'Parks outside every festival in town.'},
+ {id:'franchise',name:'Franchise',base:1.4e6,pps:1400,desc:'Your name, someone else\'s rent.'},
+ {id:'factory',name:'Pizza factory',base:2e7,pps:7800,desc:'Conveyor belts of margherita.'},
+ {id:'mine',name:'Cheese mine',base:3.3e8,pps:44000,desc:'Deep veins of aged mozzarella.'},
+ {id:'portal',name:'Pizza portal',base:5.1e9,pps:260000,desc:'Pulls pizzas from a universe made of pizza.'},
+ {id:'uni',name:'Pizza university',base:7.5e10,pps:1.6e6,desc:'Doctorates in dough hydration.'},
+ {id:'timeoven',name:'Time oven',base:1e12,pps:1e7,desc:'Bakes pizzas that were ordered tomorrow.'}
+];
+const T=[
+ {id:'cheese',name:'Extra cheese',cost:100,need:1,desc:'Clicks and topping helpers are twice as efficient.'},
+ {id:'pepperoni',name:'Pepperoni',cost:500,need:1,desc:'Clicks and topping helpers are twice as efficient.'},
+ {id:'mushroom',name:'Mushrooms',cost:1e4,need:10,desc:'Clicks and topping helpers are twice as efficient.'},
+ {id:'olive',name:'Black olives',cost:1e5,need:25,desc:'Clicks gain +0.1 pizzas for each non-helper building you own.'},
+ {id:'pepper',name:'Green peppers',cost:1e7,need:50,desc:'Click bonus per building ×5.'},
+ {id:'basil',name:'Fresh basil',cost:1e9,need:100,desc:'Click bonus per building ×10.'},
+ {id:'pineapple',name:'Pineapple',cost:1e11,need:150,desc:'Controversial. Clicks also earn 1% of your pizzas per second.'}
+];
+const TIERS=[[1,10],[5,50],[25,500],[50,5e4],[100,5e6],[150,5e8]];
+const BNAMES=['Better recipe','Training course','Union contract','Secret sauce','Golden ladles','Michelin star'];
+const UP=[];
+T.forEach(t=>UP.push({id:'t_'+t.id,name:t.name,cost:t.cost,icon:t.id,desc:t.desc,
+  unlock:s=>t.need===1?s.b.helper>=1:totalOwned(s)>=t.need*2}));
+B.slice(1).forEach(b=>TIERS.forEach(([n,m],k)=>UP.push({id:`b_${b.id}_${k}`,name:`${BNAMES[k]}: ${b.name.toLowerCase()}`,cost:b.base*m,icon:b.id,
+  desc:`${b.name} output ×2.`,unlock:s=>s.b[b.id]>=n})));
+UP.push({id:'click_gold',name:'Golden pizza cutter',cost:5e4,icon:'star',desc:'Rush orders appear twice as often and last longer.',unlock:s=>s.rushes>=3});
+[['mushroom','Mushrooms',300],['olive','Olives',1000],['ham','Ham',3000],['onion','Onion',8000],['pepper','Peppers',2e4],['jalapeno','Jalapeños',6e4],['salami','Salami',2e5],['pineapple','Pineapple',7e5],['seafood','Seafood',3e6],['anchovy','Anchovies',1.5e7],['truffle','Truffle',2e8],['gold','Gold leaf',5e9]]
+ .forEach(([id,nm,c])=>UP.push({id:'s_'+id,name:'Supplier: '+nm.toLowerCase(),cost:c,icon:id,desc:`Adds ${nm.toLowerCase()} to your signature pizza options.`,unlock:s=>s.allTime>=c*.3}));
+UP.push({id:'g_blog',name:'Food blogger',cost:5000,icon:'star',desc:'Word of mouth spreads 4× faster after you change the signature pizza.',unlock:s=>s.allTime>=2000});
+UP.push({id:'g_taste',name:'Taste panel',cost:5e4,icon:'star',desc:'Reviews show exactly how much each detail adds or costs.',unlock:s=>s.allTime>=2e4});
+UP.push({id:'g_board',name:'Billboard',cost:2e5,icon:'star',desc:'Signature pizza effect ×1.5, good or bad.',unlock:s=>s.allTime>=1e5});
+UP.push({id:'g_trend',name:'Trend forecaster',cost:2e6,icon:'star',desc:'See the next trend early. Trending toppings give a bigger boost.',unlock:s=>s.allTime>=1e6});
+UP.push({id:'g_tv',name:'TV commercial',cost:5e8,icon:'star',desc:'Signature pizza effect ×2, good or bad.',unlock:s=>s.allTime>=2e8});
+UP.push({id:'click_web',name:'Online ordering',cost:5e6,icon:'star',desc:'All production +10%.',unlock:s=>s.total>=1e6});
+UP.push({id:'click_app',name:'Delivery app',cost:5e9,icon:'star',desc:'All production +25%.',unlock:s=>s.total>=1e9});
+
+const NAMES=['Mila','Tomasz','Ada','Bruno','Lena','Kofi','Yuki','Marco','Ines','Olu','Sven','Priya','Hugo','Nora','Emre','Clara','Diego','Frieda','Ravi','Zoe','Luca','Ana','Felix','Mei'];
+
+const NEWS=[
+ [0,'Local resident smells something delicious. Investigates.'],
+ [0,'Your oven is warm. The town is hungry.'],
+ [50,'Neighbor asks if you deliver. You do not. Yet.'],
+ [500,'Food critic spotted eating a slice standing up.'],
+ [5e3,'"Best crust in the district," says man with a crust in his beard.'],
+ [5e4,'Rival pizzeria lowers prices. Nobody notices.'],
+ [5e5,'Scooter traffic jams reported on Main Street.'],
+ [5e6,'Mayor proposes pizza as official town vegetable.'],
+ [5e7,'Economists warn of looming mozzarella bubble.'],
+ [5e8,'Scientists confirm the Earth is now 0.001% pepperoni.'],
+ [5e9,'Pineapple debate escalates to the United Nations.'],
+ [5e10,'Pizza portal emits faint smell of oregano across dimensions.'],
+ [5e11,'Pizza university graduates refuse to eat anything but calzone.'],
+ [5e12,'Time oven delivers pizza before customer is hungry. Customer confused.']
+];
+
+// ================= state =================
+const KEY='pizzaClicker.v1';
+const fresh=()=>({pizzas:0,total:0,allTime:0,clicks:0,handmade:0,rushes:0,name:"Jasper's",b:Object.fromEntries(B.map(x=>[x.id,0])),u:[],start:Date.now(),frenzy:0,fMult:1,
+  ach:[],sig:{name:'The house special',sauce:true,cheese:true,bake:'normal',c:{}},sigCur:0,trend:{up:null,down:null,until:0,next:null},recipes:0,rv:{},pr:{},heat:0,mail:[],mailId:0,story:0,syn:null,poached:0,absorbed:0,attacked:0,caught:0,framed:0,arsons:0,hqs:0,raids:0,debuffT:0,debuffM:1,promoT:0,readCount:0,log:[],flags:{},nextFan:0,frameSel:'',br:{},events:[],arc:{},usedL:{},usedF:{},nextLetter:0,adT:0,freshT:0,secret:0,evSeq:0,nextEv:0,selfCd:0,gossip:[],rall:{},plots:[],plotSeq:0,exposed:0,defects:0,plotsHit:0,started:0,served:0,perfect:0,burnt:0,lost:0,orderEarn:0,critics:0,moves:0,saved:0});
+let S=fresh();
+try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);S={...S,...o,b:{...S.b,...(o.b||{})}};if(!o.allTime)S.allTime=S.total}}catch(e){}
+const has=id=>S.u.includes(id);
+function totalOwned(s){return Object.values(s.b).reduce((a,b)=>a+b,0)}
+
+// ================= math =================
+function cost(b,n){let c=0,o=S.b[b.id];for(let i=0;i<n;i++)c+=Math.ceil(b.base*1.15**(o+i));return c}
+function baseMult(){let m=1;if(has('click_web'))m*=1.1;if(has('click_app'))m*=1.25;
+  m*=1+.01*S.ach.length;m*=compMult()*allyMult()*(S.syn==='in'?.95:1);m*=1+.02*S.recipes;return m}
+function frenzyM(){const n=Date.now();return (S.frenzy>n?S.fMult:1)*(S.debuffT>n?S.debuffM:1)*(S.promoT>n?1.1:1)}
+function helperMult(){return 2**['cheese','pepperoni','mushroom'].filter(t=>has('t_'+t)).length}
+function bMult(b){if(b.id==='helper')return helperMult();let m=1;TIERS.forEach((_,k)=>{if(has(`b_${b.id}_${k}`))m*=2});return m}
+function perBuilding(){let p=0;if(has('t_olive'))p=.1;if(has('t_pepper'))p*=5;if(has('t_basil'))p*=10;return p}
+function bpps(b){let v=b.pps*bMult(b);if(hasBr('ind')&&(b.id==='factory'||b.id==='mine'))v*=1.5;if(hasBr('rift')&&(b.id==='portal'||b.id==='timeoven'))v*=2;if(b.id==='helper')v+=perBuilding()*(totalOwned(S)-S.b.helper)/10;return v}
+function rawPps(){return B.reduce((a,b)=>a+bpps(b)*S.b[b.id],0)*baseMult()}
+function pps(){return (rawPps()+sigPps())*frenzyM()}
+function perClick(){let c=helperMult()+perBuilding()*(totalOwned(S)-S.b.helper);
+  c*=1+.01*S.ach.length+.02*S.recipes;
+  if(has('t_pineapple'))c+=rawPps()*.01;return c*frenzyM()}
+
+// ================= format =================
+const SUF=['','','million','billion','trillion','quadrillion','quintillion','sextillion','septillion'];
+function fmt(n,d=0){
+  if(!isFinite(n))return '∞';if(n<0)return '−'+fmt(-n,d);
+  if(n<1e6)return n<10&&d?n.toFixed(1).replace(/\.0$/,''):Math.floor(n).toLocaleString('en-US');
+  const e=Math.floor(Math.log10(n)/3);const v=n/10**(e*3);
+  return v.toFixed(3).replace(/\.?0+$/,'')+' '+(SUF[e]||'e'+e*3)}
+const $=id=>document.getElementById(id);
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+function toast(html){const d=document.createElement('div');d.innerHTML=html;$('toast').appendChild(d);setTimeout(()=>d.remove(),5000)}
+function say(t){$('ticker').textContent=t}
+
+// ================= shop render =================
+let amt=1;
+function renderBuildings(){
+  $('buildings').innerHTML=B.map((b,i)=>{
+    const seen=i===0||S.b[b.id]>0||S.total>=b.base*.5||S.b[B[i-1].id]>0;
+    return `<button class="bld${seen?'':' hidden'}" data-b="${b.id}" aria-label="${b.name}">
+      <span class="ic">${I[b.id]}</span>
+      <span><span class="nm">${seen?b.name:'???'}</span><br><span class="cost"></span></span>
+      <span class="own">${S.b[b.id]||''}</span></button>`}).join('')}
+function renderUpgrades(){
+  const av=UP.filter(u=>!has(u.id)&&u.unlock(S)).sort((a,b)=>a.cost-b.cost);
+  const key=av.map(u=>u.id).join();
+  if(key!==renderUpgrades.k){renderUpgrades.k=key;
+    $('upgrades').innerHTML=av.map(u=>`<button class="up" data-u="${u.id}" aria-label="${u.name}">${I[u.icon]}</button>`).join('')}
+  document.querySelectorAll('.up').forEach(el=>{const u=UP.find(x=>x.id===el.dataset.u);el.classList.toggle('off',S.pizzas<u.cost)})}
+function renderToppings(){T.forEach(t=>{$('t-'+t.id).style.display=has('t_'+t.id)?'':'none'})}
+function tick(){
+  $('count').textContent=fmt(S.pizzas);
+  $('pps').textContent=fmt(pps(),1);
+  $('perClick').textContent=fmt(perClick(),1);
+  renderRate();
+  document.title=fmt(S.pizzas)+' pizzas · Pizza clicker';
+  const els=document.querySelectorAll('.bld');
+  B.forEach((b,i)=>{const el=els[i];if(!el)return;
+    const c=cost(b,amt);el.classList.toggle('off',S.pizzas<c);
+    const ce=el.querySelector('.cost');ce.textContent=fmt(c)+(amt>1?` for ${amt}`:'');ce.classList.toggle('ok',S.pizzas>=c);
+    if(el.classList.contains('hidden')&&S.total>=b.base*.5)renderBuildings()});
+  renderUpgrades();
+  const left=S.frenzy-Date.now();const bf=$('buff');
+  const dl=S.debuffT-Date.now();if(left>0){bf.style.display='inline-block';bf.style.background='var(--basil)';bf.textContent=`Dinner rush! ×${S.fMult} for ${Math.ceil(left/1000)}s`}else if(dl>0){bf.style.display='inline-block';bf.style.background='var(--red)';bf.textContent=`Ovens sabotaged! −25% for ${Math.ceil(dl/1000)}s`}else bf.style.display='none';
+}
+
+// ================= clicking & buying =================
+function gain(n){if(n<0){S.pizzas=Math.max(0,S.pizzas+n);return}S.pizzas+=n;S.total+=n;S.allTime+=n}
+function pop(x,y,txt){const p=document.createElement('div');p.className='pop';p.textContent=txt;
+  p.style.left=(x-20+Math.random()*20)+'px';p.style.top=(y-30)+'px';document.body.appendChild(p);setTimeout(()=>p.remove(),1000)}
+$('pizza').addEventListener('click',e=>{
+  const c=perClick();gain(c);S.clicks++;S.handmade+=c;
+  const r=$('pizza').getBoundingClientRect();
+  pop(e.clientX||r.left+r.width/2,e.clientY||r.top+r.height/2,'+'+fmt(c,1));tick()});
+$('buildings').addEventListener('click',e=>{
+  const el=e.target.closest('.bld');if(!el)return;const b=B.find(x=>x.id===el.dataset.b);
+  const c=cost(b,amt);if(S.pizzas<c)return;S.pizzas-=c;S.b[b.id]+=amt;
+  renderBuildings();syncStaff();tick()});
+$('upgrades').addEventListener('click',e=>{
+  const el=e.target.closest('.up');if(!el)return;const u=UP.find(x=>x.id===el.dataset.u);
+  if(S.pizzas<u.cost)return;S.pizzas-=u.cost;S.u.push(u.id);
+  $('tip').style.display='none';renderToppings();sigChanged();tick()});
+$('buyAmt').addEventListener('click',e=>{
+  const bt=e.target.closest('button');if(!bt)return;amt=+bt.dataset.n;
+  document.querySelectorAll('#buyAmt button').forEach(x=>x.setAttribute('aria-pressed',x===bt));tick()});
+
+// tooltips
+const tip=$('tip');
+function showTip(el,html){tip.innerHTML=html;tip.style.display='block';
+  const r=el.getBoundingClientRect();let x=r.left-270;if(x<8)x=Math.min(r.right+10,innerWidth-270);
+  tip.style.left=Math.max(8,x)+'px';tip.style.top=Math.max(8,Math.min(r.top,innerHeight-tip.offsetHeight-8))+'px'}
+function tipFor(t){
+  const u=t.closest&&t.closest('.up'),b=t.closest&&t.closest('.bld:not(.hidden)');
+  if(u){const x=UP.find(v=>v.id===u.dataset.u);showTip(u,`<b>${x.name}</b>${x.desc}<br><span class="c">Cost: ${fmt(x.cost)}</span>`)}
+  else if(b){const x=B.find(v=>v.id===b.dataset.b);const each=bpps(x)*baseMult()*frenzyM();
+    showTip(b,`<b>${x.name}</b>${x.desc}<br>Each makes ${fmt(each,1)}/s · ${S.b[x.id]} owned make ${fmt(each*S.b[x.id],1)}/s`)}
+  else tip.style.display='none'}
+document.addEventListener('pointerover',e=>tipFor(e.target));
+document.addEventListener('focusin',e=>tipFor(e.target));
+
+// ================= rush orders =================
+const rush=$('rush');
+function scheduleRush(){setTimeout(showRush,rnd(60,180)*1000*(has('click_gold')?.5:1)*(hasBr('air')?.5:1))}
+function showRush(){rush.style.left=rnd(8,65)+'%';rush.style.top=rnd(15,70)+'%';rush.style.display='block';
+  setTimeout(()=>{rush.style.display='none'},(has('click_gold')?20:13)*1000);scheduleRush()}
+rush.addEventListener('click',()=>{rush.style.display='none';S.rushes++;
+  if(Math.random()<.5){S.frenzy=Date.now()+60000;S.fMult=7;say('Dinner rush! Production ×7 for 60 seconds.')}
+  else{const g=Math.min(S.pizzas*.15,rawPps()*900)+13;gain(g);say(`Big catering order! +${fmt(g)} pizzas.`)}
+  tick()});
+scheduleRush();
+
+// ================= signature pizza =================
+// [id, name, appeal per piece at ideal amount, ideal count, tags, supplier cost (0 = available from start)]
+const TOP=[
+ ['pepperoni','Pepperoni',.35,8,'meat',0],
+ ['basil','Basil',.25,4,'herb',0],
+ ['mushroom','Mushrooms',.25,6,'veg',300],
+ ['olive','Olives',.15,6,'veg',1000],
+ ['ham','Ham',.25,6,'meat',3000],
+ ['onion','Onion',.15,5,'veg',8000],
+ ['pepper','Peppers',.2,6,'veg',2e4],
+ ['jalapeno','Jalapeños',.2,5,'veg spicy',6e4],
+ ['salami','Salami',.3,7,'meat',2e5],
+ ['pineapple','Pineapple',-.05,6,'fruit',7e5],
+ ['seafood','Seafood',.35,6,'sea',3e6],
+ ['anchovy','Anchovies',.05,4,'sea',1.5e7],
+ ['truffle','Truffle',.6,3,'luxury',2e8],
+ ['gold','Gold leaf',.4,2,'luxury',5e9]
+];
+const avail=id=>{const t=TOP.find(x=>x[0]===id);return t&&(!t[5]||has('s_'+id))};
+const SYN=[
+ [['ham','pineapple'],.35,'Ham and pineapple. I hate that I love it.'],
+ [['pepperoni','jalapeno'],.2,'Pepperoni with jalapeños. What a kick!'],
+ [['mushroom','truffle'],.3,'Mushroom and truffle, so earthy and deep.'],
+ [['onion','pepper'],.15,'Onions and peppers, a classic pair.'],
+ [['anchovy','olive'],.2,'Anchovies and olives. Very Napoli.'],
+ [['gold','truffle'],.3,'Gold and truffle. Absurd. I adore it.'],
+ [['pineapple','anchovy'],-.45,'Pineapple and anchovies should never meet.'],
+ [['seafood','pepperoni'],-.2,'Surf and turf does not belong on a pizza.'],
+ [['basil','pepperoni'],.08,'The basil lifts the pepperoni nicely.']
+];
+function evalSig(){
+  const s=S.sig,R=[];let sc=0;const add=(v,txt)=>{sc+=v;if(txt)R.push([v,txt])};
+  const c=id=>avail(id)?(s.c[id]||0):0;
+  const types=TOP.filter(t=>c(t[0])>0);
+  if(s.sauce)sc+=.1;if(s.cheese)sc+=.15;
+  const white=c('seafood')||c('truffle');
+  if(!s.sauce&&!white)add(-.15,'Where is the tomato sauce?');
+  if(!s.sauce&&white)add(.1,'A white pizza. Elegant choice.');
+  if(!s.cheese)add(-.3,'No cheese? Is this a flatbread?');
+  types.forEach(([id,nm,pop0,ideal])=>{const n=c(id),lo=nm.toLowerCase();let pop=pop0;if(hasBr('harbor')&&(id==='seafood'||id==='anchovy'))pop+=.1;if(hasBr('hill')&&(id==='truffle'||id==='gold'))pop+=.15;
+    if(S.trend.up===id){const b=has('g_trend')?.5:.3;pop+=b/Math.max(1,n/ideal);R.push([b,`${nm} is so in right now.`])}
+    if(S.trend.down===id){pop-=.2;R.push([-.2,`${nm}? That is so last season.`])}
+    const f=n<=ideal?n/ideal:1-(n-ideal)*.12;
+    const v=pop>=0?pop*f:pop*Math.min(n/ideal,2);sc+=v;
+    if(n>ideal*1.6)R.push([Math.min(v,-.05),`Way too much ${lo}.`]);
+    else if(pop>0&&n<ideal*.5)R.push([.01,`Could use more ${lo}.`]);
+    else if(pop>=.25&&f>.85)R.push([v,`Just the right amount of ${lo}.`])});
+  SYN.forEach(([ids,v,txt])=>{if(ids.every(i=>c(i)>0))add(v,txt)});
+  if(c('seafood')&&s.cheese)add(-.3,'Seafood with cheese? Nonna would faint.');
+  if(c('pineapple')&&!c('ham'))add(-.15,'Pineapple? On pizza? Really?');
+  if(c('gold')&&!c('truffle'))add(-.1,'Gold leaf. Who is this even for?');
+  if(types.length===1&&c('basil')&&s.sauce&&s.cheese)add(.2,'A textbook margherita.');
+  if(!types.length)add(-.1,'Tasty, but a bit plain.');
+  const meats=types.filter(t=>t[4].includes('meat')).length;if(meats>=3)add(-.2*(meats-2),'So much meat. My poor heart.');
+  if(types.length>=6)add(-.12*(types.length-5),'Too many things going on.');
+  else if(types.length>=2&&types.length<=4)add(.1,'Nicely balanced toppings.');
+  const tot=types.reduce((a,t)=>a+c(t[0]),0);if(tot>35)add(-(tot-35)*.015,'Soggy in the middle.');
+  if(s.bake==='normal')add(.1,null);
+  else if(s.bake==='light')add(-.08,'The dough is a bit raw.');
+  else{meats?add(.05,'Crispy edges, nice char.'):add(-.08,'A bit burnt for my taste.');if(c('seafood'))add(-.15,'The seafood is rubbery.')}
+  if(S.freshT>Date.now())add(.15,'Everything tastes so fresh today.');if(S.flags.d7)add(.1,'It tastes like the colour orange sounds.');
+  return {rating:Math.tanh(sc*1.1),R,types:types.length}}
+let SIG={rating:0,R:[],types:0};
+function sigScale(){return (has('g_board')?1.5:1)*(has('g_tv')?2:1)}
+function sigPps(){return S.sigCur*(2+rawPps()*.4)*sigScale()}
+
+// trends
+function setTrend(){const pool=TOP.filter(t=>avail(t[0])).map(t=>t[0]);
+  const tr=S.trend;const nx=tr.next&&pool.includes(tr.next[0])?tr.next:null;
+  const shuffle=a=>[...a].sort(()=>Math.random()-.5);
+  if(nx){tr.up=nx[0];tr.down=pool.includes(nx[1])&&nx[1]!==nx[0]?nx[1]:null}else{const p=shuffle(pool);tr.up=p[0]||null;tr.down=p[1]||null}
+  const p2=shuffle(pool);tr.next=[p2[0]||null,p2[1]||null];tr.until=Date.now()+240000;
+  SIG=evalSig();renderSig()}
+function updateTrend(){if(Date.now()>=S.trend.until)setTrend();
+  const tr=S.trend,nm=id=>TOP.find(t=>t[0]===id)?.[1]||'';const left=Math.max(0,Math.ceil((tr.until-Date.now())/1000));
+  let h=tr.up?`<b>Trending:</b> ${nm(tr.up)}`:'<b>No trends yet.</b>';if(tr.down)h+=` · <b>Out:</b> ${nm(tr.down)}`;
+  h+=` · changes in ${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`;
+  if(has('g_trend')&&tr.next&&tr.next[0])h+=`<br>Forecast: ${nm(tr.next[0])} up${tr.next[1]?', '+nm(tr.next[1])+' out':''}.`;
+  $('trend').innerHTML=h}
+
+// rendering
+function hashPos(id,i){let h=0;for(const ch of id)h=(h*31+ch.charCodeAt(0))|0;
+  const r=k=>{const x=Math.sin(h*.001+i*12.9898+k*78.233)*43758.5453;return x-Math.floor(x)};
+  const a=r(1)*Math.PI*2,d=Math.sqrt(r(2))*58;return [100+Math.cos(a)*d,100+Math.sin(a)*d,r(3)*360]}
+function renderSig(){
+  const s=S.sig;$('sigName').value=s.name;
+  $('mkSauce').style.display=s.sauce?'':'none';$('mkCheese').style.display=s.cheese?'':'none';
+  let pcs='';TOP.forEach(([id])=>{if(!avail(id))return;for(let i=0;i<(s.c[id]||0);i++){const [x,y,r]=hashPos(id,i);pcs+=piece(id,x,y,r)}});
+  $('mkTop').innerHTML=pcs;
+  $('mk').style.filter={light:'brightness(1.08) saturate(.9)',normal:'',well:'brightness(.86) sepia(.25) saturate(1.2)'}[s.bake];
+  const tog=(id,n,on)=>`<div class="bin${on?' on':''}"><button class="add" data-a="tog" data-t="${id}" aria-pressed="${on}">${I[id]}${n}<em>${on?'✓':''}</em></button></div>`;
+  const av=TOP.filter(t=>avail(t[0]));
+  $('bins').innerHTML=tog('sauce','Sauce',s.sauce)+tog('cheese','Cheese',s.cheese)+av.map(([id,nm])=>{const n=s.c[id]||0;
+    const cl=S.trend.up===id?' trend':S.trend.down===id?' out':'';
+    return `<div class="bin${cl}"><button class="add" data-a="add" data-t="${id}" aria-label="Add ${nm}">${I[id]}${nm}<em>${n||''}</em></button><button class="sub" data-a="sub" data-t="${id}" aria-label="Remove ${nm}" ${n?'':'disabled'}>−</button></div>`}).join('');
+  const locked=TOP.length-av.length;
+  $('lockHint').textContent=locked?`${locked} more topping${locked>1?'s':''} to unlock with supplier upgrades.`:'Every topping unlocked.';
+  document.querySelectorAll('#bakeSel button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===s.bake));
+  // reviews
+  const rv=[...SIG.R].sort((a,b)=>Math.abs(b[0])-Math.abs(a[0])).slice(0,4);
+  const ov=Math.max(1,Math.min(5,Math.round((SIG.rating+1)*2.5)));
+  const stars=n=>'★'.repeat(n)+'☆'.repeat(5-n);
+  $('revs').innerHTML=rv.map(([v,t],i)=>{const st=v>.15?5:v>0?4:v>-.15?2:1;
+    return `<li><span class="st">${stars(st)}</span>“${t}” <small>${NAMES[(i*7+t.length)%NAMES.length]}${has('g_taste')?` · ${v>=0?'+':''}${v.toFixed(2)}`:''}</small></li>`}).join('')
+    ||`<li><span class="st">${stars(ov)}</span>“It's a pizza.” <small>Everyone</small></li>`}
+function renderRate(){
+  const cur=S.sigCur,t=SIG.rating;
+  $('rPct').textContent=(cur>=0?'+':'−')+Math.abs(Math.round(cur*100))+'%';
+  $('rPct').style.color=cur>=0?'var(--basil)':'var(--red)';
+  const sp=sigPps()*frenzyM();$('rPps').textContent=`${sp>=0?'+':'−'}${fmt(Math.abs(sp),1)} pizzas/s from your signature`;
+  const f=$('rFill');f.style.left=(50+Math.min(0,cur)*50)+'%';f.style.width=Math.abs(cur)*50+'%';f.style.background=cur>=0?'var(--basil)':'var(--red)';
+  $('rTgt').style.left=(50+t*50)+'%';$('repTxt').textContent=(cur>=0?'+':'−')+Math.abs(Math.round(cur*100))+'%'}
+function sigChanged(){SIG=evalSig();renderSig();renderRate()}
+$('bins').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const t=b.dataset.t,s=S.sig;
+  if(b.dataset.a==='tog')s[t]=!s[t];
+  else if(b.dataset.a==='add')s.c[t]=Math.min(20,(s.c[t]||0)+1);
+  else s.c[t]=Math.max(0,(s.c[t]||0)-1);
+  sigChanged()});
+$('bakeSel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.sig.bake=b.dataset.k;sigChanged()});
+$('sigName').addEventListener('input',e=>{S.sig.name=e.target.value.trim()||'The house special'});
+function piece(t,x,y,r){const g=`transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${r.toFixed(0)})"`;
+  switch(t){
+  case'pepperoni':return `<g ${g}><circle r="9" fill="#a61b14"/><circle cx="-3" cy="-2" r="1.6" fill="#e06a5a"/><circle cx="3" cy="3" r="1.6" fill="#e06a5a"/></g>`;
+  case'salami':return `<g ${g}><circle r="10" fill="#8e2a3a"/><circle cx="-4" cy="-1" r="1.8" fill="#f2d0d4"/><circle cx="3" cy="4" r="1.4" fill="#f2d0d4"/><circle cx="2" cy="-5" r="1.2" fill="#f2d0d4"/></g>`;
+  case'mushroom':return `<g ${g}><path d="M-8 2a8 8 0 0 1 16 0z" fill="#e8d6c0" stroke="#8a6a4a" stroke-width="1.5"/><rect x="-3" y="2" width="6" height="5" fill="#e8d6c0" stroke="#8a6a4a" stroke-width="1.5"/></g>`;
+  case'olive':return `<g ${g}><circle r="4.5" fill="none" stroke="#1d1a17" stroke-width="3.5"/></g>`;
+  case'ham':return `<g ${g}><rect x="-6" y="-6" width="12" height="12" rx="2" fill="#f29aa0" stroke="#d9767d"/></g>`;
+  case'pepper':return `<g ${g}><path d="M-7 0q7 7 14 0" fill="none" stroke="#2f8f3a" stroke-width="3.5" stroke-linecap="round"/></g>`;
+  case'jalapeno':return `<g ${g}><circle r="5.5" fill="#5aa832" stroke="#2f6e1a" stroke-width="2"/><circle r="1.6" fill="#f4f0c0"/></g>`;
+  case'onion':return `<g ${g}><path d="M-7 2a7 7 0 0 1 14 0" fill="none" stroke="#a35fa8" stroke-width="3"/></g>`;
+  case'basil':return `<g ${g}><ellipse rx="8" ry="4.5" fill="#2f8f3a"/><path d="M-7 0h14" stroke="#1f6a28"/></g>`;
+  case'pineapple':return `<g ${g}><path d="M-6 -5l11 -1 1 10-11 1z" fill="#ffe34d" stroke="#d4a017" stroke-width="1.5"/></g>`;
+  case'seafood':return `<g ${g}><path d="M-7 3a7 7 0 1 1 9 -9" fill="none" stroke="#f58b5c" stroke-width="5" stroke-linecap="round"/><path d="M2 -6l4 -3" stroke="#e0663a" stroke-width="2"/></g>`;
+  case'anchovy':return `<g ${g}><path d="M-10 0q8 -5 16 0q-8 5 -16 0z" fill="#8a8f96"/><path d="M6 0l4 -3v6z" fill="#6a6f76"/></g>`;
+  case'truffle':return `<g ${g}><circle r="5" fill="#2a1a12"/><circle r="5" fill="none" stroke="#5a3a2a" stroke-dasharray="2 2"/></g>`;
+  case'gold':return `<g ${g}><path d="M-6 -4l7 -3 6 5 -3 6 -8 1z" fill="#f5d061" stroke="#c99a1a" stroke-width="1"/></g>`}}
+// ================= kitchen scene =================
+const cv=$('kitchen'),g=cv.getContext('2d');let W=0,H=0;
+function size(){const r=cv.getBoundingClientRect();const d=devicePixelRatio||1;W=r.width;H=r.height;cv.width=Math.round(W*d);cv.height=Math.round(H*d);g.setTransform(d,0,0,d,0,0)}
+const kro=new ResizeObserver(size);kro.observe(cv);
+const isDark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
+const SKIN=['#f2c09a','#e8a87c','#c68642','#8d5524','#ffdbac','#a86b3c'];
+const HAIR=['#2a130c','#6b3e1f','#d9a441','#111','#8a2b10','#999'];
+let staff=[],cust=[],drivers=[],walkers=[],lastDriver=0,lastWalker=0;
+function L(){ // layout
+  const k=H/260,floorY=H*.58;return {k,ovenX0:12,ovenX1:W*.27,winX0:W*.32,winX1:W-74,winY0:16,winY1:H*.48,floorY,doorX:W-60,
+    feet:H-10,tableY:floorY+16*k,tableX0:W*.34,tableX1:Math.min(W*.72,W-90)}}
+function syncStaff(){
+  const nChef=Math.min(1+S.b.chef,7),nHelp=Math.min(S.b.helper,4);
+  const want=[...Array(nChef).fill('chef'),...Array(nHelp).fill('helper')];
+  while(staff.length<want.length){const i=staff.length;const sx=rnd(W*.1,W*.7);staff.push({role:want[i],x:sx,tx:sx,wait:0,ph:Math.random()*6,skin:pick(SKIN),carry:false})}
+  staff.length=want.length;staff.forEach((s,i)=>s.role=want[i])}
+let lastCust=0;const NSLOT=4;
+function spawnCustomer(){const used=cust.filter(c=>c.state!=='out').map(c=>c.slot);const free=[...Array(NSLOT).keys()].filter(i=>!used.includes(i));if(!free.length)return;
+  cust.push({slot:pick(free),x:W+20,state:'in',t:0,ph:0,skin:pick(SKIN),hair:pick(HAIR),shirt:pick(['#3b6fb0','#2f8f3a','#7b3fb0','#e07b1e','#2a9d8f','#c2185b','#555']),box:false,critic:Math.random()<.05})}
+function person(x,y,s,o){
+  const bob=o.walk?Math.abs(Math.sin(o.ph))*2*s:0;y-=bob;
+  g.strokeStyle='#2a130c';g.lineWidth=3*s;g.lineCap='round';
+  const sw=o.walk?Math.sin(o.ph)*4*s:0;
+  g.beginPath();g.moveTo(x-3*s,y-14*s);g.lineTo(x-3*s+sw,y);g.moveTo(x+3*s,y-14*s);g.lineTo(x+3*s-sw,y);g.stroke();
+  g.fillStyle=o.shirt;g.beginPath();g.roundRect(x-9*s,y-36*s,18*s,24*s,6*s);g.fill();
+  if(o.apron){g.fillStyle='#fff';g.fillRect(x-6*s,y-28*s,12*s,16*s)}
+  g.fillStyle=o.skin;g.beginPath();g.arc(x,y-44*s,8*s,0,7);g.fill();
+  if(o.hat==='chef'){g.fillStyle='#fff';g.fillRect(x-7*s,y-56*s,14*s,6*s);g.beginPath();g.arc(x-4*s,y-58*s,5*s,0,7);g.arc(x+4*s,y-58*s,5*s,0,7);g.arc(x,y-61*s,5*s,0,7);g.fill()}
+  else if(o.hat==='cap'){g.fillStyle='#d7261e';g.beginPath();g.arc(x,y-47*s,8.5*s,Math.PI,0);g.fill();g.fillRect(x,y-48*s,11*s*(o.dir||1),3*s)}
+  else if(o.hat==='beret'){g.fillStyle='#111';g.beginPath();g.ellipse(x+2*s,y-51*s,10*s,4*s,-.2,0,7);g.fill()}
+  else if(o.hair){g.fillStyle=o.hair;g.beginPath();g.arc(x,y-46*s,8.5*s,Math.PI*1.05,-.05);g.fill()}
+  if(o.box){g.fillStyle='#d9a96b';g.fillRect(x-11*s,y-30*s,22*s,6*s);g.strokeStyle='#a87a40';g.lineWidth=1;g.strokeRect(x-11*s,y-30*s,22*s,6*s)}
+  if(o.tray){g.fillStyle='#f2b25c';g.beginPath();g.ellipse(x+10*s*(o.dir||1),y-34*s,9*s,3.5*s,0,0,7);g.fill();g.fillStyle='#c9301f';g.beginPath();g.ellipse(x+10*s*(o.dir||1),y-35*s,6*s,2.2*s,0,0,7);g.fill()}
+}
+function step(e,dt,speed){const d=e.tx-e.x;if(Math.abs(d)<2){e.walk=false;return true}e.walk=true;e.dir=Math.sign(d);e.x+=Math.sign(d)*Math.min(Math.abs(d),speed*dt);e.ph+=dt*10;return false}
+let fl=0;
+function drawKitchen(dt,now){
+  if(!W)return;const l=L();const dark=isDark();fl+=dt;
+  // wall tiles
+  g.fillStyle=dark?'#3a2a24':'#f3ece2';g.fillRect(0,0,W,l.floorY);
+  g.strokeStyle=dark?'#4a362e':'#e3d7c6';g.lineWidth=1;g.beginPath();
+  for(let y=0;y<l.floorY;y+=16){g.moveTo(0,y);g.lineTo(W,y)}for(let x=0;x<W;x+=24){g.moveTo(x,0);g.lineTo(x,l.floorY)}g.stroke();
+  // floor checker
+  for(let y=l.floorY,r=0;y<H;y+=18,r++)for(let x=0,c=0;x<W;x+=24,c++){g.fillStyle=(r+c)%2?(dark?'#241814':'#2a130c'):(dark?'#5a463c':'#efe3cf');g.fillRect(x,y,24,18)}
+  // dining room window
+  g.save();g.beginPath();g.rect(l.winX0,l.winY0,l.winX1-l.winX0,l.winY1-l.winY0);g.clip();
+  g.fillStyle=dark?'#5a1a14':'#c94a3a';g.fillRect(l.winX0,l.winY0,W,l.winY1);
+  g.fillStyle=dark?'#3b120e':'#a83a2c';for(let x=l.winX0;x<l.winX1;x+=40)g.fillRect(x,l.winY0,20,l.winY1);
+  // dining tables & diners
+  const nDiners=Math.min(8,Math.floor(Math.log10(rawPps()+1)*2)+(S.served>0?1:0));
+  const slots=Math.max(1,Math.floor((l.winX1-l.winX0)/90));
+  for(let i=0;i<slots;i++){const tx=l.winX0+45+i*90,ty=l.winY0+(l.winY1-l.winY0)*.55;
+    if(i<nDiners){person(tx-16,ty+14,.6*l.k,{shirt:['#3b6fb0','#2f8f3a','#7b3fb0','#e07b1e'][i%4],skin:SKIN[i%6],hair:HAIR[i%6]});}
+    g.fillStyle='#fff';g.fillRect(tx-14,ty,28,4);g.fillStyle=dark?'#2a130c':'#5a3a2a';g.fillRect(tx-2,ty+4,4,12);
+    if(i<nDiners){g.fillStyle='#f2b25c';g.beginPath();g.ellipse(tx,ty-1,7,2.5,0,0,7);g.fill()}}
+  // ambient walkers
+  for(const w of walkers){step(w,dt,30);person(w.x,l.winY1+4,.7*l.k,w)}
+  walkers=walkers.filter(w=>!(Math.abs(w.tx-w.x)<2));
+  // customers at counter
+  if(now-lastCust>rnd(2500,6000)/(1+Math.max(0,S.sigCur)*2)*(S.sigCur<-.5?3:1)){lastCust=now;spawnCustomer()}
+  const sw=(l.winX1-l.winX0-30)/NSLOT;
+  for(const c of cust){
+    if(c.state!=='out'){c.tx=l.winX0+30+sw*(c.slot+.5);if(step(c,dt,60)&&c.state==='in')c.state='wait'}
+    if(c.state==='wait'){c.t+=dt;if(c.t>3.5){c.state='out';c.box=S.sigCur>-.2;c.mood=S.sigCur}}
+    if(c.state==='out'){c.tx=W+40;step(c,dt,70)}
+    person(c.x,l.winY1+12*l.k,.95*l.k,{...c,hat:c.critic?'beret':null,hair:c.critic?null:c.hair});
+    if(c.state==='wait'&&c.t>1.2||c.state==='out'&&c.x<l.winX1-20){const m=c.mood??S.sigCur;
+      const bx=c.x+8,by=l.winY0+8;g.fillStyle='#fffdf6';g.beginPath();g.roundRect(bx,by,36,20,6);g.fill();
+      g.fillStyle=m>.4?'#d7261e':m>0?'#2a130c':'#7a5a4a';g.font='bold 12px Inter,sans-serif';g.fillText(m>.4?'♥♥':m>.1?'mmm':m>-.2?'meh':'ugh',bx+6,by+14)}}
+  cust=cust.filter(c=>!(c.state==='out'&&c.x>W+30));
+  g.restore();
+  // window frame + counter ledge
+  g.strokeStyle=dark?'#1b1310':'#5a3a2a';g.lineWidth=6;g.strokeRect(l.winX0,l.winY0,l.winX1-l.winX0,l.winY1-l.winY0);
+  g.fillStyle=dark?'#8a7a6e':'#cfc4b6';g.fillRect(l.winX0-8,l.winY1,l.winX1-l.winX0+16,10);
+  // special of the day
+  g.fillStyle=dark?'#fbeee0':'#2a130c';g.font='bold 12px Inter,sans-serif';
+  const sp='Today: '+S.sig.name;g.fillText(sp.length>40?sp.slice(0,39)+'…':sp,l.winX0,l.winY0-3);
+  // back door
+  g.fillStyle=dark?'#4a352c':'#8a5a3a';g.fillRect(l.doorX,l.winY0+20,44,l.floorY-l.winY0-20);
+  g.fillStyle='#ffc23a';g.beginPath();g.arc(l.doorX+8,(l.winY0+l.floorY)/2+10,3,0,7);g.fill();
+  g.fillStyle='#fff';g.font='bold 10px Inter,sans-serif';g.fillText('EXIT',l.doorX+10,l.winY0+34);
+  // ovens
+  const nOv=Math.min(1+Math.floor(S.b.oven/5)+(S.b.oven>0?1:0),3);
+  const ow=(l.ovenX1-l.ovenX0)/nOv;
+  for(let i=0;i<nOv;i++){const ox=l.ovenX0+i*ow,oy=l.floorY;const r=Math.min(ow*.46,H*.3);const cx=ox+ow/2;
+    g.fillStyle='#b5532f';g.beginPath();g.moveTo(cx-r,oy);g.arc(cx,oy,r,Math.PI,0);g.closePath();g.fill();
+    g.strokeStyle='#7d3218';g.lineWidth=1.5;for(let k=1;k<4;k++){g.beginPath();g.arc(cx,oy,r*k/4,Math.PI,0);g.stroke()}
+    g.fillStyle='#1b0d08';g.beginPath();g.moveTo(cx-r*.45,oy);g.arc(cx,oy,r*.45,Math.PI,0);g.closePath();g.fill();
+    const f=Math.sin(fl*12+i)*.15+.85;g.fillStyle='#ff8a1e';g.beginPath();g.moveTo(cx-r*.3,oy);g.quadraticCurveTo(cx,oy-r*.5*f,cx+r*.3,oy);g.fill();
+    g.fillStyle='#ffd23a';g.beginPath();g.moveTo(cx-r*.15,oy);g.quadraticCurveTo(cx,oy-r*.3*f,cx+r*.15,oy);g.fill();
+    g.fillStyle='#7a5a4a';g.fillRect(cx-r*.12,oy-r-H*.15,r*.24,H*.15)}
+  if(S.b.oven>0){g.fillStyle=dark?'#fbeee0':'#2a130c';g.font='bold 12px Inter,sans-serif';g.fillText(`${S.b.oven} oven${S.b.oven>1?'s':''}`,l.ovenX0+4,l.winY0+12)}
+  // prep table (behind staff)
+  g.fillStyle=dark?'#8a7a6e':'#cfc4b6';g.fillRect(l.tableX0,l.tableY,l.tableX1-l.tableX0,8*l.k);
+  g.fillStyle=dark?'#5a4a40':'#9e9285';g.fillRect(l.tableX0+4,l.tableY+8*l.k,l.tableX1-l.tableX0-8,26*l.k);
+  const nP=Math.min(6,1+Math.floor(Math.log10(S.total+1)));
+  for(let i=0;i<nP;i++){const px=l.tableX0+20+i*((l.tableX1-l.tableX0-40)/Math.max(1,nP-1));g.fillStyle='#f2b25c';g.beginPath();g.ellipse(px,l.tableY-1,13*l.k,4*l.k,0,0,7);g.fill();g.fillStyle='#c9301f';g.beginPath();g.ellipse(px,l.tableY-2,9*l.k,2.6*l.k,0,0,7);g.fill()}
+  // staff
+  const stations=[l.ovenX1*.6,l.tableX0+20,(l.tableX0+l.tableX1)/2,l.tableX1-20,l.winX0+(l.winX1-l.winX0)*.4];
+  staff.forEach((s,i)=>{if(step(s,dt,s.role==='chef'?55:70)){s.wait-=dt;if(s.wait<=0){s.tx=Math.min(W-90,pick(stations)+rnd(-20,20));s.wait=rnd(.6,2.4);s.carry=s.tx<l.ovenX1}}
+    person(s.x,l.feet-(i%2)*8*l.k,1.25*l.k,{...s,shirt:s.role==='chef'?'#fff':'#d7261e',apron:s.role==='chef',hat:s.role==='chef'?'chef':'cap',tray:s.carry&&s.walk})});
+  // the player's own chef stands at the make table, waves while baking
+  // drivers
+  const nScoot=S.b.scooter+S.b.truck;
+  if(nScoot>0&&now-lastDriver>Math.max(1500,9000/Math.sqrt(nScoot))){lastDriver=now;drivers.push({x:l.ovenX1,tx:l.doorX+20,ph:0,skin:pick(SKIN),shirt:'#d7261e',hat:'cap',box:true})}
+  for(const d of drivers){step(d,dt,110);g.globalAlpha=d.x>l.doorX?Math.max(0,1-(d.x-l.doorX)/20):1;person(d.x,l.feet,1.25*l.k,d);g.globalAlpha=1}
+  drivers=drivers.filter(d=>d.x<l.doorX+18);
+  // ambient walkers spawn
+  if(now-lastWalker>rnd(5000,12000)/Math.max(1,Math.log10(rawPps()+10))){lastWalker=now;const ltr=Math.random()<.5;
+    walkers.push({x:ltr?l.winX0-20:l.winX1+20,tx:ltr?l.winX1+20:l.winX0-20,ph:0,skin:pick(SKIN),hair:pick(HAIR),shirt:pick(['#3b6fb0','#2f8f3a','#7b3fb0','#e07b1e','#555'])})}
+}
+
+// ================= achievements =================
+const ACH=[];const A=(id,name,desc,test)=>ACH.push({id,name,desc,test});
+[[1,'First slice'],[1e3,'Neighborhood favorite'],[1e5,'Town institution'],[1e7,'Regional chain'],[1e9,'National treasure'],[1e11,'Global pizza power'],[1e13,'Pizza singularity']]
+ .forEach(([n,nm],i)=>A('tot'+i,nm,`Bake ${fmt(n)} pizzas in one location.`,()=>S.total>=n));
+[[1,'Warm oven'],[10,'Steady trade'],[100,'Busy night'],[1e3,'Assembly line'],[1e4,'Pizza torrent'],[1e5,'Pizza flood'],[1e6,'Pizza tsunami']]
+ .forEach(([n,nm],i)=>A('pps'+i,nm,`Make ${fmt(n)} pizzas per second.`,()=>pps()>=n));
+[[100,'Dough puncher'],[1000,'Repetitive slice injury'],[5000,'Clicking machine']].forEach(([n,nm],i)=>A('clk'+i,nm,`Click the pizza ${fmt(n)} times.`,()=>S.clicks>=n));
+B.forEach(b=>[[1,''],[50,'Fleet of '],[100,'Army of ']].forEach(([n,p],i)=>A(`own_${b.id}_${i}`,i?p+b.name.toLowerCase()+'s':'Hired: '+b.name.toLowerCase(),`Own ${n} ${b.name.toLowerCase()}${n>1?'s':''}.`,()=>S.b[b.id]>=n)));
+[[.3,'People like it'],[.6,'Local favorite'],[.9,'Legendary pie']].forEach(([n,nm],i)=>A('sig'+i,nm,`Reach a ${Math.round(n*100)}% signature rating.`,()=>S.sigCur>=n));
+A('signeg','Health hazard','Drop your signature rating below −50%.',()=>S.sigCur<=-.5);
+A('marg','Purist','Serve a textbook margherita as your signature.',()=>SIG.R.some(r=>r[1].includes('margherita')));
+A('haw','Hawaiian','Put ham and pineapple on your signature pizza.',()=>avail('pineapple')&&S.sig.c.ham>0&&S.sig.c.pineapple>0);
+A('sink','Kitchen sink','Put 8 different toppings on your signature pizza.',()=>SIG.types>=8);
+A('trendy','Trendsetter','Feature the trending topping on your signature pizza.',()=>S.trend.up&&S.sig.c[S.trend.up]>0&&avail(S.trend.up));
+A('allsup','Well supplied','Unlock every topping supplier.',()=>TOP.every(t=>avail(t[0])));
+[[1,'Lucky call'],[10,'Hotline'],[50,'Phone never stops']].forEach(([n,nm],i)=>A('rsh'+i,nm,`Take ${n} rush order${n>1?'s':''}.`,()=>S.rushes>=n));
+A('alltop','Everything on it','Buy every topping upgrade.',()=>T.every(t=>has('t_'+t.id)));
+A('move','Under new management','Open a new location.',()=>S.moves>=1);
+A('pine','Hawaiian','Name your pizzeria something with pineapple in it.',()=>/pineapple|ananas/i.test(S.name));
+function checkAch(){ACH.forEach(a=>{if(!S.ach.includes(a.id)&&a.test()){S.ach.push(a.id);toast(`<b>Achievement:</b> ${a.name}<br>${a.desc} (+1% production)`)}})}
+
+// ================= news, name =================
+function news(){const pool=[...NEWS.filter(n=>S.allTime>=n[0]).slice(-5),...STORY.slice(0,S.story).flatMap(c=>(c.news||[]).map(t=>[0,t])).slice(-3)];
+  const extra=[];if(S.sigCur>.6)extra.push(`Queue for "${S.sig.name}" reaches the next block.`);if(S.sigCur<-.3)extra.push(`Food blog calls "${S.sig.name}" a crime against Italy.`);if(S.trend.up)extra.push(`Influencers everywhere are putting ${TOP.find(t=>t[0]===S.trend.up)[1].toLowerCase()} on everything.`);
+  say(pick([...pool.map(p=>p[1]),...extra]))}
+setInterval(news,14000);
+const nameIn=$('nameIn');nameIn.value=S.name;$('bakery').textContent=S.name;
+nameIn.addEventListener('input',()=>{S.name=nameIn.value.trim()||'My';$('bakery').textContent=S.name});
+
+// ================= save, dialogs =================
+function save(flash){S.saved=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S));if(flash)say('Game saved.')}catch(e){if(flash)say('Saving is not available in this browser.')}}
+$('saveBtn').addEventListener('click',()=>save(true));
+setInterval(save,10000);addEventListener('beforeunload',()=>save());
+const open=id=>$(id).classList.add('on');
+document.querySelectorAll('.dlg').forEach(d=>d.addEventListener('click',e=>{if(e.target===d||e.target.hasAttribute('data-close'))d.classList.remove('on')}));
+addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.dlg.on').forEach(d=>d.classList.remove('on'))});
+$('statsBtn').addEventListener('click',()=>{
+  const mins=Math.floor((Date.now()-S.start)/60000);
+  const rows=[['Pizzas in the till',fmt(S.pizzas)],['Baked at this location',fmt(S.total)],['Baked, all locations',fmt(S.allTime)],['Per second',fmt(pps(),1)],['Pizza clicks',fmt(S.clicks)],['Handmade pizzas',fmt(S.handmade)],
+    ['Your strength',yourStr()],['Signature rating',Math.round(S.sigCur*100)+'%'],['Branches',brCount()],['From signature',fmt(sigPps()*frenzyM(),1)+'/s'],['Toppings unlocked',`${TOP.filter(t=>avail(t[0])).length} of ${TOP.length}`],
+    ['Buildings owned',fmt(totalOwned(S))],['Upgrades bought',`${S.u.length} of ${UP.length}`],['Achievements',`${S.ach.length} of ${ACH.length}`],["Nonna's recipes",S.recipes],['Rush orders taken',S.rushes],['Open for',mins<60?mins+' min':Math.floor(mins/60)+' h '+mins%60+' min']];
+  $('statList').innerHTML=rows.map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('');open('statsDlg')});
+$('achBtn').addEventListener('click',()=>{
+  $('achSum').textContent=`${S.ach.length} of ${ACH.length} unlocked. Each one adds 1% to all production.`;
+  $('achList').innerHTML=ACH.map(a=>{const got=S.ach.includes(a.id);return `<div class="ach${got?' got':''}"><b>${got?a.name:'???'}</b>${a.desc}</div>`}).join('');open('achDlg')});
+const recipesFor=t=>Math.floor(Math.cbrt(t/1e12));
+$('prestBtn').addEventListener('click',()=>{
+  const gainR=Math.max(0,recipesFor(S.allTime)-S.recipes);
+  const nextAt=1e12*(S.recipes+gainR+1)**3;
+  $('presList').innerHTML=[["Recipes you have",S.recipes],['Recipes you would gain',gainR],['Baked, all locations',fmt(S.allTime)],['Next recipe at',fmt(nextAt)+' all-time']].map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('');
+  $('doPres').disabled=gainR<1;open('presDlg')});
+$('doPres').addEventListener('click',()=>{const gainR=recipesFor(S.allTime)-S.recipes;if(gainR<1)return;
+  const keep={name:S.name,ach:S.ach,recipes:S.recipes+gainR,allTime:S.allTime,sig:S.sig,rv:S.rv,pr:S.pr,mail:S.mail,mailId:S.mailId,story:S.story,syn:S.syn,readCount:S.readCount,flags:S.flags,log:S.log,caught:S.caught,framed:S.framed,arsons:S.arsons,hqs:S.hqs,raids:S.raids,absorbed:S.absorbed,attacked:S.attacked,arc:S.arc,usedL:S.usedL,gossip:S.gossip,rall:S.rall,plots:S.plots,plotSeq:S.plotSeq,exposed:S.exposed,defects:S.defects,plotsHit:S.plotsHit,started:S.started,usedF:S.usedF,secret:S.secret,moves:S.moves+1,clicks:S.clicks,handmade:S.handmade,rushes:S.rushes,start:S.start};
+  S={...fresh(),...keep};afterReset();$('presDlg').classList.remove('on');say(`You opened a new location with ${S.recipes} of Nonna's recipes.`)});
+$('resetBtn').addEventListener('click',()=>open('resetDlg'));
+$('doReset').addEventListener('click',()=>{S=fresh();try{localStorage.removeItem(KEY)}catch(e){}$('resetDlg').classList.remove('on');afterReset()});
+function afterReset(){initRivals();renderTown();renderMailBadge();nameIn.value=S.name;$('bakery').textContent=S.name;renderUpgrades.k=null;
+  S.trend.until=0;setTrend();renderBuildings();renderToppings();sigChanged();syncStaff();save();tick()}
+
+// ================= mail =================
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function mail(from,subj,body,opt={}){S.mail.unshift({id:++S.mailId,from,subj,body,t:Date.now(),read:false,...opt});
+  if(S.mail.length>60)S.mail.length=60;renderMailBadge();if(!opt.quiet)toast(`<b>New letter:</b> ${esc(subj)}`)}
+function renderMailBadge(){const n=S.mail.filter(m=>!m.read).length;$('mailN').textContent=n?n:'';$('mailBtn').setAttribute('aria-label',`Mail, ${n} unread`)}
+let openMail=null;
+function renderMail(){
+  $('mlist').innerHTML=S.mail.map(m=>`<button class="mi${m.read?'':' un'}${m.id===openMail?' on':''}" data-m="${m.id}"><b>${esc(m.from)}</b><span>${esc(m.subj)}</span></button>`).join('')||'<p class="hint">No letters yet.</p>';
+  const m=S.mail.find(x=>x.id===openMail);
+  if(!m){$('mread').innerHTML='<p class="hint">Pick a letter.</p>';return}
+  let h=`<h3>${esc(m.subj)}</h3><p class="from">From ${esc(m.from)}</p>`+m.body.split('\n\n').map(p=>`<p>${esc(p)}</p>`).join('');
+  if(m.choice){if(m.choice.done)h+=`<p class="done">You chose: ${esc(m.choice.done)}</p>`;
+    else h+=`<div class="row">${m.choice.opts.map(([l,k])=>`<button class="danger" data-ch="${k}">${esc(l)}</button>`).join('')}</div>`}
+  $('mread').innerHTML=h}
+$('mailBtn').addEventListener('click',()=>{const u=S.mail.find(m=>!m.read);openMail=(u||S.mail[0])?.id??null;readMail(openMail);open('mailDlg')});
+function readMail(id){const m=S.mail.find(x=>x.id===id);if(m&&!m.read){m.read=true;S.readCount++}renderMail();renderMailBadge()}
+$('mlist').addEventListener('click',e=>{const b=e.target.closest('.mi');if(!b)return;openMail=+b.dataset.m;readMail(openMail)});
+$('mread').addEventListener('click',e=>{const b=e.target.closest('[data-ch]');if(!b)return;const m=S.mail.find(x=>x.id===openMail);if(!m||m.choice.done)return;
+  const k=b.dataset.ch;m.choice.done=m.choice.opts.find(o=>o[1]===k)[0];runChoice(k);renderMail();renderTown()});
+
+// ================= fan mail =================
+const STREETS=['Via Verdi','Elm Lane','Harbor Road','Piazza Nuova','Mill Street','the flat above the bakery','Fifth Avenue','the lighthouse','Riverside 12'];
+const F={
+ open:['Dear {shop} Pizzeria,','To the genius behind {sig},','Hello pizza people!','Dear chef,','To whoever is in charge of the oven,','Dear pizza wizards,','To the night shift (and the day shift),','Esteemed pizzaiolo,'],
+ good:['I had {sig} on my first date with my now-husband. Last week we celebrated our anniversary with a large one and a bottle of something cheap.',
+  'I am a student and {sig} got me through my exams. I passed. I am crediting the {top}.',
+  'My dog stole a slice of {sig} off the table and has been sitting outside your door every evening since. Please do not encourage him.',
+  'I drove forty minutes for {sig} and I would drive eighty.',
+  'My grandfather, who has hated every pizza since 1974, ate three slices of {sig} and smiled. We have it on video. The family is still processing.',
+  'I dreamt about {sig} last night. In the dream it was raining {top} and nobody minded.',
+  'I ordered {sig} to my office and now half my team wants to move to your neighbourhood. HR is concerned.',
+  'I am 94 years old. I have eaten pizza in Naples, New York and once, regrettably, on a cruise ship. {sig} is in my top three. I will not say which position, I want you to keep trying.',
+  'Our book club has stopped discussing books. We now meet weekly to discuss {sig}. Last week\'s topic: is the {top} a metaphor?',
+  'I work night shifts at the hospital. At 3am, when everything is terrible, I think about {sig}. Then it is slightly less terrible.',
+  'My twins have never agreed on anything since birth. They agree on {sig}. I would like to thank you on behalf of our entire household.',
+  'I proposed to my girlfriend with the ring hidden under the {top} on a {sig}. She said yes. She also ate the ring. Everything is fine now.'],
+ bad:['I ordered {sig} and I have questions. Mainly: why?','{sig} made my son cry. He is 34.','I have eaten gas station pizza in a snowstorm, and it was better than {sig}.',
+  'I tried to feed the crust of {sig} to the pigeons. They looked at me and flew away.','My therapist and I are working through what happened with {sig}.',
+  'I am writing this from the floor. That is where {sig} left me.',
+  'I brought my mother-in-law to your shop to impress her. She ordered {sig}. We are no longer speaking. I blame you for this, but also thank you.',
+  'I have a theory that {sig} was designed by someone who has only ever heard pizza described over the phone.',
+  'The {top} on {sig} was so confusing that I have started a support group. We meet Thursdays.'],
+ meh:['{sig} was fine. Perfectly fine. I have no strong feelings, which is itself a feeling.','I ate {sig}. It was a pizza. Thank you for the pizza.','My wife liked {sig}. I liked my wife liking it. That is all I have.'],
+ goodDetail:['My friend said it best: "{rev}"','Someone at the next table said "{rev}" and I wanted to hug them.'],
+ badDetail:['To be specific: "{rev}"','My neighbour agrees: "{rev}"'],
+ closeGood:['Please never change it.','Grazie mille.','Yours in cheese,','Long live the oven.','P.S. Are you hiring?','I have framed the receipt.','See you Friday. And next Friday.','My cat sends regards.'],
+ closeBad:["Fix it or I'm going to Luigi's.",'Disappointed,','I want my evening back.','No regards,'],
+ weird:['Greetings from Dimension 7, where pizzas eat people. Through the portal we received one {sig}. It has been declared a holy relic. The {top} is kept in a vault.',
+  'I am writing from the year 2091. {sig} is still on the menu. Historians argue about the {top}. Please do not change it, the timeline is fragile.',
+  'This letter was found baked into a crust at the cheese mine, 40 metres down. It reads only: "more {top}".'],
+ kid:['dear pizza person. i am 7. i like {sig} becuase of the {top}. can you make a pizza shaped like a dinosaur. i drew you a picture of it. from {name}']
+};
+function pickNR(key,arr){const u=S.usedF[key]||(S.usedF[key]=[]);let idx=arr.map((_,i)=>i).filter(i=>!u.includes(i));if(!idx.length){u.length=0;idx=arr.map((_,i)=>i)}const i=pick(idx);u.push(i);return arr[i]}
+function fill(t,o){return t.replace(/\{(\w+)\}/g,(_,k)=>o[k]??'')}
+function fanMail(){
+  const s=S.sig;const tops=TOP.filter(t=>avail(t[0])&&s.c[t[0]]>0).sort((a,b)=>s.c[b[0]]-s.c[a[0]]);
+  const o={shop:S.name,sig:s.name,top:tops[0]?tops[0][1].toLowerCase():'cheese',name:pick(NAMES)};
+  const r=S.sigCur;const best=[...SIG.R].sort((a,b)=>b[0]-a[0]);
+  let subj,body;
+  if(S.allTime>=1e9&&Math.random()<.25){subj='A letter from somewhere else';body=fill(pickNR('weird',F.weird),o)}
+  else if(Math.random()<.12){subj='a leter';body=fill(pickNR('kid',F.kid),o)}
+  else if(r>.25){subj=pick(['Fan mail','Thank you!','About last Friday','A love letter (to a pizza)']);
+    o.rev=best[0]?.[1]||'Perfect.';body=[fill(pickNR('open',F.open),o),fill(pickNR('good',F.good),o),fill(pickNR('goodDetail',F.goodDetail),o),pickNR('closeGood',F.closeGood)+`\n\n${o.name}, ${pick(STREETS)}`].join('\n\n')}
+  else if(r<-.15){subj=pick(['A complaint','Regarding your pizza','We need to talk','Never again']);
+    o.rev=best[best.length-1]?.[1]||'Bad.';body=[fill(pickNR('open',F.open),o),fill(pickNR('bad',F.bad),o),fill(pickNR('badDetail',F.badDetail),o),pickNR('closeBad',F.closeBad)+`\n\n${o.name}, ${pick(STREETS)}`].join('\n\n')}
+  else{subj='Feedback';body=[fill(pickNR('open',F.open),o),fill(pickNR('meh',F.meh),o),`${o.name}, ${pick(STREETS)}`].join('\n\n')}
+  mail(o.name,subj,body)}
+
+// ================= story =================
+const STORY=[
+ {at:0,from:'Nonna Giulia',subj:'The shop is yours',body:`My dear,
+
+If you are reading this, the lawyer has given you the keys. The oven is old but honest. Treat it like family and it will feed the whole town.
+
+I have left you my recipe book. Some pages are missing. I hid them. You will understand why one day.
+
+Two pieces of advice. Never trust a man who sells mozzarella from a van. And never, ever let Luigi's family see you sweat.
+
+With love and flour,
+Nonna`,news:['A new pizzeria opens on Via Roma. Locals cautiously optimistic.']},
+ {at:5e3,from:'Nonna Giulia',subj:'Page 12',body:`(A recipe page, found folded inside a flour sack in the cellar. The handwriting is Nonna's.)
+
+"The dough remembers every hand that kneads it. Angry hands make tough crust. Tired hands make flat crust. Knead it like you are telling it a secret."
+
+On the back, in pencil: "E. said my crust was the best in the city. Then he opened his own shop across the street. 1961."`,news:['Old recipe page found in local cellar. Flour experts baffled.']},
+ {at:1e5,from:'A friend of the cheese',subj:'Welcome to the neighbourhood',body:`You are doing well. People are noticing. We are noticing.
+
+This town runs on mozzarella, and mozzarella runs on us. Every pizzeria on every street buys from us, one way or another. Luigi does. Rosa does. The Bros certainly do.
+
+There is nothing you need to do right now. We only wanted to say hello.
+
+We will write again.`,news:['Mozzarella prices rise 3% for no reason anyone will discuss.']},
+ {at:1e6,from:'Nonna Giulia',subj:'Page 31',body:`(Taped behind the oven door, wrapped in wax paper.)
+
+"Enzo Bellavista and I were going to open a pizzeria together. Then we fought about one thing. Pineapple. He was for it. Can you imagine? Luigi does not know this. Luigi thinks his father hated pineapple. Let him think it.
+
+The rest of the story is on page 44. I put it where the cheese comes from."`,news:['Historians reopen the Great Pineapple Dispute of 1961.']},
+ {at:1e7,from:'A friend of the cheese',subj:'An offer',body:`We said we would write again.
+
+You have grown. Growing things attract attention: rivals, fires, accidents. We can make the accidents stop happening to you. In return, a small share. Five percent of everything your ovens make.
+
+Say yes, and nobody burns what is yours. Say no, and we will simply stop protecting you from people we know very well. The Dough Bros send their regards either way.
+
+Take your time. Not too much.`,choice:{opts:[['Accept protection','syn_in'],['Refuse','syn_out']]},news:['Three cheese vans spotted idling outside City Hall.']},
+ {at:1e8,from:'Town Herald',subj:'PIZZA WARS: who rules Via Roma?',body:`(A newspaper clipping someone slid under your door.)
+
+Five years ago this town had one pizzeria. Today it has a market. Our reporters counted fourteen pizza boxes per resident per month, and three unexplained small fires.
+
+"It's competitive," said one owner, who asked not to be named and then named every rival he suspects.
+
+MegaZa Corp declined to comment and then issued a 40-page comment.`,news:['Town Herald front page: PIZZA WARS.']},
+ {at:1e9,from:'You (Dimension 7)',subj:'Do not trust the portal',body:`Hello. It's me. You. A different you, through the pizza portal.
+
+In my dimension, Nonna never left the recipe book. She left a map. It leads under the cheese mine. Please, whatever you find down there, do not let the Syndicate have it.
+
+Also, in my dimension pineapple won. Everything is pineapple. Learn from us.`,news:['Pizza portal briefly emits a faint smell of pineapple and regret.']},
+ {at:1e10,from:'Cheese mine foreman',subj:'We found something',body:`Boss,
+
+At level 40 the lads broke into a chamber that is not on any plan. Inside: a stone oven, cold for decades, and a tin box.
+
+In the box: page 44 of a recipe book, and a photograph. Two young people in front of a pizzeria in 1962. One of them looks a lot like your grandmother. The sign above them says "Syndicato della Mozzarella".
+
+We have closed the shaft. Nobody has talked. Yet.`,news:['Cheese mine shaft 40 sealed "for routine reasons".']},
+ {at:1e11,from:'You (next Tuesday)',subj:'Read before baking',body:`Hi. It's you, from next Tuesday. The time oven works. Mostly.
+
+I have read page 44. You are going to want to read it too. You will. You already have, from where I am standing.
+
+Nonna did not just know about the Syndicate. She started it. Not to control the cheese. To protect the small shops from people like MegaZa.
+
+It went wrong after she left. It is still ours to fix.`,news:['Customer receives pizza before ordering it. Pays anyway.']},
+ {at:1e12,from:'Nonna Giulia',subj:'The last page',body:`(The final page. Not hidden. It was in the recipe book all along, glued to the inside of the back cover.)
+
+"If you found all the pages, you understand now. The secret ingredient was never the dough, or the cheese, or the oven. It was the people who came back the next day.
+
+Open another shop. And another. Feed every street. When you are ready, sell this one to someone young and hungry, like you were.
+
+The Syndicate is yours now, if you want it. Be kinder than I was.
+
+Nonna"`,news:['Local legend Nonna Giulia honoured with a plaque on Via Roma. Someone has already put a pizza on it.']}
+];
+function checkStory(){let n=0;while(S.story<STORY.length&&S.allTime>=STORY[S.story].at){const c=STORY[S.story];S.story++;
+  mail(c.from,c.subj,c.body,{quiet:n++>0,...(c.choice?{choice:{opts:c.choice.opts,done:null}}:{})});if(c.news)say(c.news[0])}}
+const CHOICE={
+ syn_in(){S.syn='in';R('dough')&&(R('dough').rel+=30);mail('A friend of the cheese','Welcome to the family','Wise. Five percent, every day, forever. Nobody will burn what is yours.\n\nThe Bros have been told to be nice. They are trying.',{quiet:true});logT('You accepted Syndicate protection.')},
+ syn_out(){S.syn='out';if(R('dough'))R('dough').rel-=30;mail('A friend of the cheese','Understood','Brave. We will remember that.\n\nThe Dough Bros asked us to pass on a message. It was mostly hand gestures.',{quiet:true});logT('You refused the Syndicate. The Dough Bros are emboldened.')},
+ film_yes(){R('slice').rel+=20;logT('Kayla filmed in your kitchen. 3 million views.');mail('Kayla Brix','omg it went viral',`the video did 3.1M views!! everyone is asking about ${S.sig.name}.\n\ninsider tip since we're friends now: ${S.trend.next&&S.trend.next[0]?TOP.find(t=>t[0]===S.trend.next[0])[1].toLowerCase()+' is about to blow up':'watch the trends'}.`,{quiet:true})},
+ film_no(){R('slice').rel-=15;logT('You turned Kayla away. She posted about it.')},
+ mega_tear(){R('megaza').rel-=15;logT('You tore up the MegaZa offer. It felt great.')},
+ mega_frame(){logT('You framed the MegaZa offer and hung it by the register.')},
+ rosa_help(){gain(-Math.min(S.pizzas,unit()*20));R('rosa').rel+=40;active().forEach(r=>{if(r.id!=='rosa')R(r.id).rel+=5});logT('You paid for Rosa\'s repairs. The town noticed.');mail('Rosa Esposito','Thank you, dear','You did not have to. Come Sunday, I am making the good lasagna. Bring nobody, eat everything.',{quiet:true})},
+ rosa_no(){R('rosa').rel-=5;logT('You did not help Rosa.')}
+};
+const EVENTS=[
+ {id:'film',when:()=>R('slice').on&&S.allTime>=8e4,go:()=>mail('Kayla Brix','collab??',"hiii! can i film a 'day in the life' in your kitchen?? my followers would LOVE it. 10 minutes tops. maybe 3 hours.",{choice:{opts:[['Sure, come film','film_yes'],['No cameras in my kitchen','film_no']],done:null}})},
+ {id:'mega',when:()=>R('megaza').on&&S.allTime>=5e8,go:()=>mail('Gordon Pratt, CEO','Acquisition proposal',`Dear ${S.name} Pizzeria,\n\nMegaZa Corp would like to acquire your business for a sum our analysts describe as "fair-ish". Your staff would be retained for up to six weeks.\n\nKindly sign and return.`,{choice:{opts:[['Tear it up','mega_tear'],['Frame it as a trophy','mega_frame']],done:null}})},
+ {id:'luigi',base:30,more:['Two tickets to the opera. My wife will not go with me. Do not tell her I gave them away.','A jar of my father\'s starter dough. It is older than you. Feed it.'],threats:['My cousins from Napoli are visiting. They ask a lot of questions about you.'],when:()=>R('luigi').on&&R('luigi').rel>=60,go:()=>mail('Luigi Bellavista','About our families',`I found something in my father's things. A photograph of him and a young woman in front of a shop that never opened. On the back: "Giulia. The best crust in the city."\n\nYour grandmother.\n\nMy father never talked about her. He only ever said one thing about pineapple: "It cost me everything." I thought he meant money.\n\nCome by. I will open the good wine.`)},
+ {id:'rosaFire',when:()=>S.flags.rosaHit,go:()=>mail('Rosa Esposito','The kitchen',"Someone hurt my little shop. The whole street came with buckets. I am fine, dear. The oven is not.\n\nThe repairs are more than I have. I would never ask. I am only telling you.",{choice:{opts:[['Pay for the repairs (20 min of production)','rosa_help'],['Send your sympathies','rosa_no']],done:null}})},
+ {id:'det',when:()=>S.heat>=30,go:()=>mail('Det. Ruth Marlowe','Routine enquiry',`Good afternoon.\n\nI am looking into a few recent incidents at pizzerias in town. Nothing to worry about, I am sure. I am talking to every owner.\n\nYou make a lovely ${S.sig.name}, by the way. I had two slices last Tuesday. I notice things like that.`)},
+ {id:'det2',when:()=>S.heat>=70,go:()=>mail('Det. Ruth Marlowe','We should talk',"I have a wall in my office now. String, pins, photographs. Your shop is near the middle.\n\nI am not saying anything. I am just describing my wall.")},
+ {id:'arson1',when:()=>S.arsons>=1,go:()=>say('Town Herald: fire department "puzzled" by a blaze at a local pizzeria.')}
+];
+function checkEvents(){EVENTS.forEach(e=>{if(!S.flags[e.id]&&e.when()){S.flags[e.id]=1;e.go()}})}
+
+// ================= rivals =================
+const RV=[
+ {id:'luigi',base:30,shop:"Luigi's Original",owner:'Luigi Bellavista',x:430,y:300,color:'#2f8f3a',unlock:300,grudge:.6,temper:.6,
+  desc:'Forty years on Via Roma. Traditionalist. Thinks pineapple is a war crime and says so loudly.',
+  hello:"So. Another pizzeria on Via Roma.\n\nMy father opened Luigi's Original in 1961. We have survived floods, two recessions and a man who wanted to put corn on a pizza. We will survive you.\n\nWelcome, I suppose.\n\nLuigi",
+  angry:['I know it was you. My father would have settled this with a rolling pin. I am a modern man, so I will simply never forgive you.','Forty years and nobody dared. You have made an enemy on Via Roma.'],
+  threat:"You think you can push Luigi's Original around? My family was here before the cobblestones. Watch your ovens.",
+  gift:"A crate of San Marzano tomatoes from my cousin's farm. Do not read too much into it.",ally:'Fine. An alliance. But the day I see pineapple on your menu, it is over.'},
+ {id:'slice',base:20,more:['i made you a ring light!! your pizza photos are SO dark','a discount code for my followers. it works at your shop. you\'re welcome'],threats:['my followers are asking why your kitchen looks like that. i have not told them yet.'],shop:'Slice Slice Baby',owner:'Kayla Brix',x:770,y:285,color:'#c2185b',unlock:2e4,grudge:.2,temper:.4,
+  desc:'Influencer-run, 2.1 million followers. Pizza is content. Content is pizza.',
+  hello:"hiii!! just opened Slice Slice Baby two blocks over. we should totally collab!!\n\nKayla (@sliceslicebaby)",
+  angry:["Wow. Just wow. I'm going live about this in ten minutes.",'My followers know what you did. Unfollowed. Blocked. Reported.'],
+  threat:'Not to be dramatic but I have 2.1 million followers and one of them is a fire marshal.',gift:'Sent you a box of merch!! The hoodie runs small.',ally:'OMG yes, besties!! Collab content every Thursday.'},
+ {id:'rosa',base:15,more:['A jar of my tomato sauce. My grandmother\'s recipe. Tell nobody.','A scarf. I knitted it. It is cold by the river.'],threats:['I went to school with the police chief\'s mother, dear. Just so you know.'],shop:"Mamma Rosa's",owner:'Rosa Esposito',x:410,y:490,color:'#e07b1e',unlock:3e5,grudge:.1,temper:.1,beloved:true,
+  desc:"Everybody's grandmother. Has never harmed anyone. The whole town would notice if somebody harmed her.",
+  hello:"Hello dear. I opened a little place by the river. Nothing fancy, just the way my mother made it.\n\nCome by for a coffee. You look thin.\n\nRosa",
+  angry:['I am not angry, dear. I am disappointed. I have told the whole neighbourhood how disappointed I am.','I made you a lasagna last month. I would like the dish back.'],
+  threat:'I am too old for threats, dear. My grandsons are not.',gift:'A tray of cannoli. Bring the tray back.',ally:'Of course, dear. We look after each other on this side of the river.'},
+ {id:'dough',base:25,more:['Two cases of tomatoes that fell off a truck.','A new pizza peel. The old owner does not need it anymore.'],threats:['Nico has been sharpening the pizza cutters. All of them. For hours.'],shop:'Dough Bros',owner:'Vito & Nico Calzone',x:780,y:490,color:'#3b6fb0',unlock:5e6,grudge:.8,temper:.9,
+  desc:'Twin brothers with short fuses and rumoured Syndicate ties. Their mozzarella is suspiciously cheap.',
+  hello:"Yo. Dough Bros, corner of Mill and Fifth. We hear good things about you. Keep it that way and we stay friends.\n\nVito & Nico",
+  angry:['You messed with the Bros. Nico wants to burn your place down. I told him wait. I am done telling him wait.','We know a guy who knows a guy who saw you. Big mistake.'],
+  threat:'Nice franchise you got there. Real flammable-looking.',gift:"A box of the good mozzarella. Don't ask where it's from.",ally:'Family now. Anybody bothers you, they bother us.'},
+ {id:'megaza',base:50,more:['A complimentary MegaZa loyalty card. You are customer #88,104,557.','A fruit basket from our legal department. It came with a non-disclosure agreement.'],threats:['Our lawyers have been reading your lease. They enjoyed it very much.'],shop:'MegaZa Corp',owner:'Gordon Pratt, CEO',x:600,y:670,color:'#555555',unlock:2e8,grudge:.6,temper:.5,rich:true,
+  desc:'Three hundred locations. A legal department bigger than the town. Harder to sabotage, expensive to buy.',
+  hello:'Dear Small Business Owner,\n\nMegaZa Corp is pleased to announce our 301st location in your market. We look forward to competing with you, briefly.\n\nRegards,\nGordon Pratt, CEO',
+  angry:['Our legal department has opened file #4471 regarding your conduct. It is already 300 pages.','MegaZa does not get angry. MegaZa gets market share.'],
+  threat:"Please be advised that our acquisitions team has flagged your business as 'interesting'.",gift:'Please find enclosed a MegaZa gift card worth 4% off your next MegaZa purchase.',ally:'Strategic partnership approved by the board, pending synergy review.'},
+ {id:'navarro',base:25,shop:'The Salty Crust',owner:'Captain Ines Navarro',x:1050,y:330,color:'#1f6f8b',unlock:2e5,district:'harbor',grudge:.5,temper:.7,
+  desc:'Seafood pizzas served off a converted trawler at pier 4. Runs the harbor and, people whisper, a cheese smuggling route.',
+  hello:"Ahoy, landlubber.\n\nThe Salty Crust is moored at pier 4. We serve what the sea gives us, and the sea is generous to friends.\n\nCaptain Navarro",
+  angry:['You crossed the wrong captain. The harbor has a long memory and deep water.','I have sunk bigger ships than yours. Metaphorically. Mostly.'],
+  threat:'Pier 4 is a dangerous place at night. Slippery. People fall in.',gift:'A crate of fresh prawns. They were swimming this morning.',
+  more:['A bottle of rum with no label. Do not ask where it came from.',"Smoked swordfish, wrapped in yesterday's newspaper. You're on page 3."],threats:['My crew has been asking about your delivery routes. Just curious.'],ally:'Welcome aboard. My crew will watch your back on the water.'},
+ {id:'okafor',base:15,shop:'Dr. Pizza Lab',owner:'Prof. Ada Okafor',x:150,y:330,color:'#6a4c93',unlock:3e6,district:'uni',grudge:.3,temper:.3,
+  desc:'A university food science lab that sells its experiments. Peer-reviewed crust. Statistically significant cheese.',
+  hello:"Dear colleague,\n\nMy lab has opened a small pizzeria to fund research into optimal crust hydration. We publish all our recipes. We would welcome a collaboration.\n\nProf. A. Okafor, PhD",
+  angry:['Your conduct has been documented and submitted for peer review. Reviewer 2 was brutal.','I ran the numbers. The probability that I forgive you is not statistically significant.'],
+  threat:'I have a graduate student who has studied combustion for six years. He has questions he would like to answer empirically.',gift:'Enclosed: a preprint on dough elasticity and a jar of lab-grown basil.',
+  more:["A thermometer accurate to 0.001 degrees. Your oven runs 3 degrees cold.",'A chart of your best-selling hours. We found the data online. Ethically.'],threats:['We have modelled your supply chain. It has three weak points. We are only telling you about two.'],ally:'Collaboration approved by the ethics board. Mostly.'}
+];
+const PR0={'dough|luigi':-35,'luigi|rosa':40,'luigi|slice':-25,'megaza|rosa':-20,'dough|megaza':-15,'rosa|slice':15,'dough|slice':5,'luigi|megaza':-30,'megaza|slice':10,'dough|rosa':10,'dough|navarro':-35,'megaza|navarro':-20,'okafor|slice':25,'megaza|okafor':-25,'luigi|okafor':-10,'navarro|rosa':20};
+function R(id){return S.rv[id]}
+const rv=id=>RV.find(r=>r.id===id);
+function initRivals(){RV.forEach(r=>{if(!S.rv[r.id])S.rv[r.id]={on:false,str:r.base||15,fr:r.rich?6:1,burnt:0,rel:0,ally:false,closed:false,cd:0,spied:0}});
+  Object.entries(PR0).forEach(([k,v])=>{if(S.pr[k]==null)S.pr[k]=v})}
+initRivals();
+const pk=(a,b)=>a<b?a+'|'+b:b+'|'+a;
+const prel=(a,b)=>S.pr[pk(a,b)]??0;
+function addPr(a,b,v){const k=pk(a,b);S.pr[k]=Math.max(-100,Math.min(100,(S.pr[k]??0)+v))}
+const clampRel=()=>RV.forEach(r=>{const s=R(r.id);s.rel=Math.max(-100,Math.min(100,s.rel));s.str=Math.max(0,s.str)});
+function active(){return RV.filter(r=>R(r.id).on&&!R(r.id).closed)}
+function compMult(){const Y=yourStr();let p=0;active().forEach(r=>{const s=R(r.id);p+=(s.ally?.3:1)*s.str*2*s.str/(s.str+Y)});return 1-Math.min(.4,p/500)}
+function allyMult(){const F=S.flags;return 1+.03*active().filter(r=>R(r.id).ally).length+.05*S.absorbed+.01*S.poached+DIST.reduce((a,d)=>a+(hasBr(d.id)?d.bonus:0),0)+(F.seating?.03:0)+(F.lily?.01:0)+(F.union?.01:0)+(F.ghost?.02:0)}
+function relLabel(v,ally){if(ally)return 'Ally';return v>=60?'Friendly':v>=20?'Warm':v>-20?'Neutral':v>-50?'Wary':v>-80?'Hostile':'Nemesis'}
+const unit=()=>Math.max(50,rawPps()*60);
+function logT(t){S.log.unshift(t);S.log.length=Math.min(S.log.length,8);say(t)}
+
+const FRD=[
+ {k:'gift',n:'Send a gift basket',c:1,ok:s=>true},
+ {k:'promo',n:'Joint promotion (+10% for 5 min)',c:3,ok:s=>s.rel>=30,why:'Needs warm relations'},
+ {k:'ally',n:'Propose an alliance',c:10,ok:s=>s.rel>=60&&!s.ally,why:'Needs 60+ relations'},
+ {k:'buy',n:'Buy them out',c:240,ok:s=>s.str<=12||s.rel>=80,why:'They must be weak or close friends'}
+];
+const SH={
+ reviews:{n:'Post fake bad reviews',c:2,str:-8,det:.2,heat:3,sev:1},
+ inspector:{n:'Tip off the health inspector',c:1,str:-12,det:.15,heat:5,sev:1},
+ spy:{n:'Send a spy (uncovers their plots, halves detection)',c:2,str:0,det:.3,heat:2,sev:.5},
+ poach:{n:'Poach their head chef (+1% for you)',c:5,str:-10,det:.4,heat:0,sev:1.2},
+ oven:{n:'Sabotage their ovens',c:4,str:-15,det:.35,heat:10,sev:1.5},
+ arson:{n:'Burn down a franchise',c:10,str:-25,det:.5,heat:30,sev:3},
+ hq:{n:'Burn down their headquarters',c:30,str:-100,det:.6,heat:50,sev:5}
+};
+function actCost(r,c){return c*unit()*(r.rich?3:1)}
+function friendly(id,k){const r=rv(id),s=R(id),a=FRD.find(x=>x.k===k);const c=actCost(r,a.c);if(S.pizzas<c||!a.ok(s)||Date.now()<s.cd)return;
+  S.pizzas-=c;s.cd=Date.now()+5000;
+  if(k==='gift'){if(s.rel<-60&&Math.random()<.5){s.rel+=3;logT(`${r.owner} sent your gift basket back unopened.`)}else{s.rel+=12*(1-r.grudge*.5);logT(`${r.owner} accepted your gift basket.`)}}
+  if(k==='promo'){s.rel+=5;S.promoT=Date.now()+300000;logT(`Joint promotion with ${r.shop}: production +10% for 5 minutes.`)}
+  if(k==='ally'){s.ally=true;s.rel+=10;mail(r.owner,'Alliance',r.ally);active().forEach(o=>{if(o.id!==id&&prel(id,o.id)<-40){R(o.id).rel-=12}});logT(`You are now allied with ${r.shop}. Their enemies are not pleased.`)}
+  if(k==='buy'){s.closed=true;s.bought=true;S.absorbed++;logT(`You bought out ${r.shop}. Their customers are yours now (+5%).`);
+    mail(r.owner,'It is done',r.id==='megaza'?'The board has accepted. I am told I will be very happy on my yacht. I am not.':'The keys are on the counter. Look after my regulars.')}
+  clampRel();renderTown();tick()}
+function shady(id,k,frame){const r=rv(id),s=R(id),a=SH[k];const c=actCost(r,a.c)+(frame?unit()*3:0);
+  if(S.pizzas<c||Date.now()<s.cd||s.closed)return;if(k==='arson'&&s.fr<1)return;if(k==='hq'&&s.fr>0)return;
+  S.pizzas-=c;s.cd=Date.now()+20000;
+  let p=detP(r,a.det,frame);
+  const caught=Math.random()<p;const fr=frame?rv(frame):null;
+  s.str+=a.str;
+  if(k==='arson'){s.fr--;s.burnt++;S.arsons++}
+  if(k==='hq'){s.closed=true;S.arsons++;S.hqs++}
+  if(k==='poach')S.poached++;
+  if(k==='spy'){s.spied=Date.now()+600000;S.plots.filter(p=>p.members.includes(id)).forEach(p=>revealPlot(p,'Your spy'))}
+  S.heat=Math.min(100,S.heat+a.heat*(caught?2:1));
+  if(r.beloved&&(k==='arson'||k==='hq'||k==='oven')){S.flags.rosaHit=1;S.sigCur=Math.max(-1,S.sigCur-.15);say('The whole town is upset about what happened at Mamma Rosa\'s.')}
+  let msg;
+  if(!caught){S.secret++;
+    if(fr){addPr(id,frame,-25*a.sev);R(frame).str+=0;S.framed++;msg=`${a.n}: done. ${r.owner} blames ${fr.shop}.`}
+    else{const others=active().filter(o=>o.id!==id);if(others.length){const o=pick(others);addPr(id,o.id,-8*a.sev);msg=`${a.n}: done. Nobody saw you. ${r.owner} suspects ${o.shop}.`}else msg=`${a.n}: done. Nobody saw you.`}
+    if(k==='spy')msg+=` Your spy reports back: their relationships are now visible.`}
+  else{S.caught++;s.rel-=25*a.sev;active().forEach(o=>{if(o.id!==id&&rAlly(o.id,id))R(o.id).rel-=15});if(s.ally){s.ally=false;s.rel-=30}
+    active().forEach(o=>{if(o.id!==id)R(o.id).rel-=(r.beloved?12:4)*a.sev});
+    if(fr){R(frame).rel-=20;addPr(id,frame,5)}
+    msg=`${a.n}: you were seen.${fr?` Nobody believed it was ${fr.shop}.`:''} ${r.shop} knows it was you.`;
+    mail(r.owner,pick(['I know','You','We need to talk']),pick(r.angry))}
+  logT(msg);clampRel();renderTown();tick()}
+
+// rival behaviour, every 20 seconds
+function attackYou(r){const s=R(r.id);S.attacked++;const known=has('d_pi')||Math.random()<.4;
+  const opts=['reviews','oven','steal'];if(s.rel<-70&&S.b.franchise>0&&S.syn!=='in')opts.push('arson');
+  const k=pick(opts);let t;
+  if(k==='reviews'){S.sigCur=Math.max(-1,S.sigCur-.25);t='A wave of fake one-star reviews hit your signature pizza.'}
+  if(k==='oven'){S.debuffT=Date.now()+90000;S.debuffM=.75;t='Someone tampered with your ovens. Production −25% for 90 seconds.'}
+  if(k==='steal'){s.str+=8;t='Someone handed out coupons outside your door. Customers left.'}
+  if(k==='arson'){const c=Math.ceil(B.find(b=>b.id==='franchise').base*1.15**(S.b.franchise-1));S.b.franchise--;if(has('d_ins'))gain(c*.5);renderBuildings();syncStaff();
+    t=`One of your franchises burned down.${has('d_ins')?' Insurance paid half.':''}`}
+  logT(t+(known?` It was ${r.shop}.`:' Nobody saw who did it.'));
+  if(known&&Math.random()<.5)mail(r.owner,pick(['A message','Consider this a warning','Hello again']),pick([r.threat,...(r.threats||[])]))}
+function rivalAI(){
+  RV.forEach(r=>{const s=R(r.id);if(!s.on&&S.allTime>=r.unlock){s.on=true;mail(r.owner,`${r.shop} is open`,r.hello);say(`${r.shop} just opened in town.`)}});
+  const act=active();
+  for(const r of act){const s=R(r.id);
+    const tgt=(r.base||20)+6*s.fr+4*Math.log10(S.allTime+1)+(r.id==='dough'&&S.syn==='out'?15:0)+(r.rich?15:0);s.str+=(tgt-s.str)*.05;
+    if(Math.random()<.03&&s.fr<(r.rich?12:6))s.fr++;
+    s.rel-=s.rel*.02*(1-r.grudge);
+    if(Math.random()<.5){
+      const hostile=!s.ally&&s.rel<-30&&!(S.syn==='in'&&r.id==='dough');
+      if(hostile&&Math.random()<(-s.rel/100)*r.temper*.5*(has('d_cam')?.5:1)*(S.flags.hoffParty?.8:1))attackYou(r);
+      else if(s.rel>40&&Math.random()<.06){
+        const roll=Math.random();
+        if(roll<.4){const g=unit()*.5;gain(g);mail(r.owner,pick(['A small something','For you','A gift','No reason']),pick([r.gift,...(r.more||[])])+`\n\n(It is worth about ${fmt(g)} pizzas.)`,{quiet:true});logT(`${r.owner} sent you a gift.`)}
+        else if(roll<.7&&S.trend.next&&S.trend.next[0])mail(r.owner,'A tip',`Between us: I hear ${TOP.find(t=>t[0]===S.trend.next[0])[1].toLowerCase()} is about to be very popular.`);
+        else{const foe=act.find(o=>o.id!==r.id&&R(o.id).rel<-40);if(foe)mail(r.owner,'Be careful',`Word on the street is ${foe.shop} is planning something against you. Lock your doors.`)}}}
+  }
+  for(const a of act)for(const b of act){if(a.id>=b.id)continue;const v=prel(a.id,b.id);
+    if(v<-50&&Math.random()<.12){R(a.id).str-=5;R(b.id).str-=5;addPr(a.id,b.id,-4);
+      say(pick([`${a.shop} and ${b.shop} are feuding. Both are losing customers.`,`Brawl outside ${pick([a,b]).shop}. Police say it was "about anchovies".`,`${a.owner} accuses ${b.owner} of stealing a dough recipe.`]))}
+    else if(v>50&&Math.random()<.08){R(a.id).str+=2;R(b.id).str+=2}
+    addPr(a.id,b.id,-v*.01)}
+  rivalSocial();formPlots();plotTick();
+  S.heat=Math.max(0,S.heat-(has('d_law')?4:2));
+  if(S.heat>60&&Math.random()<(S.heat-60)/150){const lost=S.pizzas*.1;S.pizzas-=lost;S.heat-=25;S.raids++;
+    mail('Det. Ruth Marlowe','Search warrant',`My officers searched your premises today. We confiscated ${fmt(lost)} pizzas as evidence. The evidence was delicious.\n\nWe found nothing else. This time.`);logT('Police raid! 10% of your pizzas were confiscated.')}
+  clampRel();renderTown()}
+
+// defense upgrades
+UP.push({id:'d_cam',name:'Security cameras',cost:5e4,icon:'star',desc:'Rivals attack you half as often.',unlock:s=>s.attacked>=1});
+UP.push({id:'d_pi',name:'Private investigator',cost:2e5,icon:'star',desc:'You always learn who attacked you.',unlock:s=>s.attacked>=2});
+UP.push({id:'d_law',name:'Lawyer on retainer',cost:5e5,icon:'star',desc:'Shady moves are 20% less likely to be traced. Police heat cools twice as fast.',unlock:s=>s.heat>=20||s.caught>=1});
+UP.push({id:'d_ins',name:'Fire insurance',cost:3e6,icon:'star',desc:'Half the cost of a burned franchise is refunded.',unlock:s=>s.b.franchise>=1&&s.attacked>=1});
+
+// achievements
+A('ally1','Friendly competition','Form an alliance with a rival.',()=>RV.some(r=>R(r.id).ally));
+A('buy1','Hostile takeover','Buy out a rival pizzeria.',()=>S.absorbed>=1);
+A('buyall','Monopoly','Buy out every rival.',()=>RV.every(r=>R(r.id).bought));
+A('fire1','Firestarter','Burn down a rival franchise.',()=>S.arsons>=1);
+A('hq1','Scorched earth','Burn down a rival headquarters.',()=>S.hqs>=1);
+A('frame1','Perfect crime','Successfully frame a rival.',()=>S.framed>=1);
+A('frame5','Puppet master','Successfully frame rivals 5 times.',()=>S.framed>=5);
+A('caught1','Red-handed','Get caught.',()=>S.caught>=1);
+A('heat90','Most wanted','Reach 90 police heat.',()=>S.heat>=90);
+A('raid1','Evidence','Get raided by the police.',()=>S.raids>=1);
+A('war','Pizza war','Get two rivals to hate each other (−80).',()=>Object.values(S.pr).some(v=>v<=-80));
+A('synin','Made','Accept Syndicate protection.',()=>S.syn==='in');
+A('synout','Untouchable','Refuse the Syndicate.',()=>S.syn==='out');
+A('mail20','Pen pal','Read 20 letters.',()=>S.readCount>=20);
+A('story','The last page','Find every page of the recipe book.',()=>S.story>=STORY.length);
+A('rosaHurt','Monster','Hurt Mamma Rosa.',()=>!!S.flags.rosaHit);
+
+// ================= town map & dossier =================
+let selR='me';
+renderTown.light=()=>{$('heatFill').style.width=S.heat+'%';$('heatTxt').textContent=Math.round(S.heat)+(S.heat>60?' (raids likely)':'');const c=Math.round((1-compMult())*100);$('compTxt').textContent=(active().length?`Your strength ${yourStr()}. Rival competition is costing you ${c}% of production.`:'No competition yet. Enjoy it.')};
+function renderTown(){renderMap();renderDossier();renderShare();renderMatrix();renderPlots();
+  $('heatFill').style.width=S.heat+'%';$('heatTxt').textContent=Math.round(S.heat)+(S.heat>60?' (raids likely)':'');
+  const c=Math.round((1-compMult())*100);$('compTxt').textContent=active().length?`Rival competition is costing you ${c}% of production.`:'No competition yet. Enjoy it.'}
+$('map').addEventListener('pointerdown',e=>{const g=e.target.closest('.hq');if(!g)return;selR=g.dataset.r;renderTown()});
+$('map').addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const g=e.target.closest('.hq');if(!g)return;e.preventDefault();selR=g.dataset.r;renderTown()});
+$('dossier').addEventListener('click',e=>{const b=e.target.closest('.act');if(!b||b.disabled)return;const D=b.dataset;
+  const inv=S.frameSel&&active().some(o=>o.id===S.frameSel&&o.id!==selR)?S.frameSel:null;
+  if(D.f)friendly(selR,D.f);else if(D.s)shady(selR,D.s,inv);else if(D.m)meddle(selR,D.m,inv);else if(D.me)selfAct(D.me);else if(D.br)buyBranch(D.br);else if(D.ev)doEvent(+D.ev,+D.i);else if(D.cp)startPlot(selR,inv,D.cp)});
+$('dossier').addEventListener('change',e=>{if(e.target.id==='frameSel'){S.frameSel=e.target.value;renderDossier()}});
+
+// ================= letter characters & events =================
+const gainSafe=n=>{if(n<0)S.pizzas=Math.max(0,S.pizzas+n);else gain(n)};
+const LO=()=>({shop:S.name,sig:S.sig.name});
+// recurring characters: letters arrive in order as you grow
+const ARCS={
+ hoff:{from:'H. Hoffmann, Apt 2A',items:[
+  {at:150,subj:'The garlic',body:"To the new pizzeria downstairs,\n\nIt is 6:14 in the morning and my apartment smells of garlic. My curtains smell of garlic. My cat, Bismarck, smells of garlic.\n\nI have lived above this building for 31 years. It used to be a shoe repair. Shoes do not smell of garlic.\n\nPlease consider closing your windows.\n\nH. Hoffmann"},
+  {at:3e3,subj:'The beeping',body:"There is now a scooter. It beeps when it reverses. Why does a scooter need to reverse? Bismarck hides under the bed every time.\n\nI have started a log of the beeps. Yesterday: 41.\n\nH. Hoffmann"},
+  {at:4e4,subj:'An error',body:"Last Thursday I pressed the wrong button on my telephone and a pizza arrived. Wasting food is a sin, so I ate it.\n\nIt was acceptable. More than acceptable. The crust reminded me of a bakery in Hamburg that closed in 1979.\n\nThis changes nothing about the garlic.\n\nH. Hoffmann"},
+  {at:5e5,subj:'Newsletter, issue 1',body:o=>`Enclosed please find issue 1 of the Via Roma Residents' Pizza Bulletin, which I now edit. Circulation: 14.\n\nContents: a review of your ${o.sig} (four stars, one deducted for the beeping), a crossword, and a stern editorial about parking.\n\nBismarck now waits by the door at 7pm. I did not train him to do this.\n\nH. Hoffmann, Editor`},
+  {at:5e6,subj:'A request',body:"I will be 80 in March. My daughter wants a party. I do not want a party. If there must be a party, I would like your pizza at it. Plain. Not too much garlic. Some garlic.\n\nYou may refuse. I would understand. I have been difficult.\n\nH. Hoffmann",
+   choice:[['Cater it for free (5 min of production)',()=>{gainSafe(-unit()*5);S.flags.hoffParty=1;mail('H. Hoffmann','Thank you',"Seventy people came. I knew eleven. Bismarck ate a whole slice and has not been the same since, in a good way.\n\nI have decided to sit by my window at night and watch the street. Nobody will bother your shop on my watch.\n\n(Rivals now attack you 20% less often.)",{quiet:true})}],
+    ['Politely decline',()=>mail('H. Hoffmann','Understood',"I ordered from Luigi's. It was fine. Fine is not the same.",{quiet:true})]]},
+  {at:1e8,subj:'Postcard from the sea',body:"Greetings from the North Sea. My daughter has moved me near her. The air smells of fish, not garlic. I miss the garlic.\n\nThe Bulletin continues under new management (Bismarck's vet).\n\nI left something for you in my old apartment. The landlord has the key.\n\nH.",
+   onSend:()=>{const g=unit()*20;gain(g);setTimeout(()=>mail('Your landlord','What Hoffmann left',`Inside the apartment: a tin of old coins (worth about ${fmt(g)} pizzas, already added to your till), a framed photo of Bismarck, and a stack of notebooks.\n\nThe notebooks are full of restaurant reviews. Every one is signed "Il Palato".`),4000)}}]},
+ lily:{from:'Lily',items:[
+  {at:1e3,subj:'a picture',body:"dear pizza shop\n\ni am 7 and a half. i drew you a picture of your pizza but i used too much red so it looks like a volcano. mum says it is still good.\n\ncan you make a pizza with a smiley face. please write back.\n\nlily"},
+  {at:6e4,subj:'THE SMILEY',body:"dear pizza shop\n\nthank you for the smiley face pizza!!! i showed my whole class. tom said it was not a real smiley because the mouth was pepperoni. tom is wrong.\n\ni am 8 now. i want to be a pizza scientist.\n\nlily"},
+  {at:2e6,subj:'My science project',body:"Dear pizza shop,\n\nFor the science fair I tested how yeast makes dough rise. I need a professional opinion: do you talk to your dough? Mamma Rosa says she does. My teacher says that is not science.\n\nI got second place. First place was Tom's volcano. It was not even a pizza.\n\nLily (age 10)"},
+  {at:1e8,subj:'Career advice',body:"Dear Chef,\n\nI am 13 and I have decided to be a chef. My parents want me to be a dentist. I told them pizza people have the best teeth because they are always smiling. They were not convinced.\n\nHow did you start?\n\nLily"},
+  {at:1e9,subj:'Summer job?',body:"Dear Chef,\n\nI'm 16! I can work weekends and all summer. I can knead, I can fold boxes, and I know your whole menu by heart, including the secret one you think nobody knows about.\n\nPlease?\n\nLily",
+   choice:[['Hire her',()=>{S.flags.lily=1;mail('Lily','FIRST DAY',"best day of my LIFE. i burned one pizza and Marco ate it anyway. i folded 212 boxes. my hands smell like oregano forever now.\n\n(+1% production)",{quiet:true})}],
+    ['Tell her to finish school first',()=>mail('Lily','fine',"fine. FINE. i will finish school. but i am coming back.\n\nlily",{quiet:true})]]},
+  {at:1e11,subj:'Opening night',body:()=>`Dear Chef,\n\nI'm 21 and I opened my own place this week. Six tables. The oven is second hand and the sign is crooked.\n\nI put a smiley face pizza on the menu. Nobody knows why it's there except you.\n\nThank you for writing back to a seven-year-old.\n\nLily${S.flags.lily?'\n\nP.S. I still talk to the dough.':''}`}]},
+ palato:{from:'Il Palato, food critic',items:[1e4,1e6,1e8,1e10].map((at,i)=>({at,subj:['Il Palato visits Via Roma','Il Palato returns','A third visit','Il Palato: a final review'][i],body:()=>palatoReview(i)}))},
+ marco:{from:'Marco, delivery',items:[
+  {at:2e4,when:()=>S.b.scooter>0,subj:'Postcard: the lighthouse',body:"Delivered a large to the lighthouse keeper. 212 steps. He tipped me in seashells. I kept them.\n\nMarco"},
+  {at:2e5,when:()=>S.b.scooter>0,subj:'Postcard: the wedding',body:"Delivered 40 pizzas to a wedding. The bride cried. The groom cried. I cried. The pizzas were fine.\n\nMarco"},
+  {at:2e6,when:()=>S.b.scooter>0,subj:'Postcard: the goose',body:"A goose chased me for three blocks on Elm Lane. The pizza survived. My dignity did not. Please buy me a helmet with a visor.\n\nMarco"},
+  {at:2e7,when:()=>S.b.scooter>0,subj:'Postcard: the mayor',body:"Delivered to the mayor's office at midnight. He answered in pyjamas with tiny pizzas on them. I saw nothing.\n\nMarco"},
+  {at:2e8,when:()=>hasBr('harbor'),subj:'Postcard: the harbor',body:"Delivered to a fishing boat. Had to throw the pizza across a meter of open water. Perfect landing. The crew applauded. Captain Navarro asked who I work for. I told her. She did not smile.\n\nMarco"},
+  {at:2e9,when:()=>S.b.portal>0,subj:'Postcard: the other side',body:"Delivered through the portal. Over there, pizzas deliver people. One delivered me back. Good tip.\n\nMarco"},
+  {at:2e11,when:()=>S.b.timeoven>0,subj:'Postcard: yesterday',body:"Delivered a pizza yesterday. I mean actually yesterday. The customer hadn't ordered yet. Awkward.\n\nMarco"}]},
+ council:{from:'Town Council',items:[
+  {at:8e3,subj:'Form 27-B',body:"Dear business owner,\n\nOur records show your oven emits \"a significant quantity of happiness smell\". Please complete Form 27-B (Odour Declaration) in triplicate. Form 27-A is no longer in use. Form 27-C does not exist yet.\n\nDepartment of Smells"},
+  {at:3e5,subj:'Outdoor seating',body:"Your request for outdoor seating has been approved, subject to a fee. We do not recall receiving a request. Approved requests cannot be un-approved.",
+   choice:[['Pay the fee (3 min of production, +3% forever)',()=>{gainSafe(-unit()*3);S.flags.seating=1;logT('Outdoor seating installed. +3% production.')}],['Ignore it',()=>logT('The council has filed your silence under "pending".')]]},
+  {at:1e7,subj:'Pizza Day',body:"The Council has voted 6 to 1 to declare the third Friday of every month \"Pizza Day\". The dissenting vote was the councillor for Dentistry."},
+  {at:1e9,subj:'A statue',body:"The Council proposes a statue in Piazza Nuova. Please choose one: the founder of the town, a large bronze pizza, or your grandmother.",
+   choice:[['The founder',()=>{S.heat=Math.max(0,S.heat-30);logT('The council appreciates your sense of tradition. Police heat −30.')}],
+    ['A bronze pizza',()=>{S.flags.statue=1;logT('A three-metre bronze pizza now stands in Piazza Nuova. Your strength +10.')}],
+    ['Nonna Giulia',()=>{if(R('luigi'))R('luigi').rel+=20;R('rosa').rel+=15;logT('A statue of Nonna Giulia is unveiled. Luigi was seen crying.')}]]},
+  {at:1e11,subj:'Freedom of the Town',body:o=>`In recognition of services to the stomachs of this town, ${o.shop} Pizzeria is granted the Freedom of the Town. This entitles you to graze sheep on the village green.\n\nPlease do not graze sheep on the village green.`}]},
+ d7:{from:'You (Dimension 7)',items:[
+  {at:2e9,when:()=>S.b.portal>0,subj:'Hello again',body:"It's me, from Dimension 7. Things got worse here. The pineapple has unionised. They meet on Tuesdays.\n\nHow is Nonna's book? In my world we lost it in a fire. Keep it somewhere dry."},
+  {at:2e10,when:()=>S.b.portal>0,subj:'A trade',body:"I can send something through the portal: an ingredient that does not exist in your world. It tastes like the colour orange sounds. Send me one of your pizzas in return. We have forgotten what normal tastes like.",
+   choice:[['Make the trade',()=>{S.flags.d7=1;sigChanged();logT('You received an impossible ingredient. Your signature pizza tastes like the colour orange sounds.')}],['Too risky',()=>logT('The portal hums, disappointed.')]]},
+  {at:2e12,when:()=>S.b.portal>0,subj:'Goodbye',body:"The portal on our side is closing. Our scientists say it was never supposed to open. I think it opened because two people in two worlds were trying to make the same perfect pizza.\n\nFinish it for both of us."}]}
+};
+function palatoReview(i){const r=S.sigCur,o=LO();const best=[...SIG.R].sort((a,b)=>b[0]-a[0]);
+  const band=r>.4?0:r>-.1?1:2;
+  const intro=[[`Via Roma has a new pizzeria and, against my better judgement, I like it. ${o.sig} is honest, warm and slightly showing off.`,`I returned to ${o.shop} three times this month. My editor thinks I have a problem. My editor has not tried ${o.sig}.`,`There are pizzas you eat and pizzas you remember. ${o.sig} is the second kind.`,`I have reviewed ${o.shop} four times. I have run out of adjectives and started inventing new ones. ${o.sig} is crumbulous.`],
+   [`${o.sig} is competent. Competence is underrated, but not by me.`,`I came back to ${o.shop} hoping to be surprised. I was mildly informed.`,`${o.sig} is a pizza that knows what it is. What it is, is fine.`,`After all these years, ${o.shop} remains a reliable, reasonable, entirely survivable place to eat.`],
+   [`I ate ${o.sig} so you would not have to. You are welcome.`,`${o.shop} has changed its signature pizza. It has changed it in the wrong direction.`,`I have had better pizza at a ferry terminal at 3am.`,`It gives me no pleasure to write this. That is a lie. It gives me some pleasure.`]][band][i];
+  const stars=['★★★★★','★★★☆☆','★☆☆☆☆'][band];
+  const hi=best[0]&&best[0][0]>0?`\n\nThe best of it: ${best[0][1].toLowerCase()}`:'';const lo=best.at(-1)&&best.at(-1)[0]<0?`\n\nThe worst of it: ${best.at(-1)[1].toLowerCase()}`:'';
+  if(band===0)S.sigCur=Math.min(1,S.sigCur+.1);if(band===2)S.sigCur=Math.max(-1,S.sigCur-.1);
+  return `(Clipped from the Saturday paper.)\n\n${intro}${hi}${lo}\n\nVerdict: ${stars}\n\nIl Palato${i===3?'\n\nP.S. This is my last column. Someone downstairs once told me to close my windows. I never did. Give Bismarck my love.':''}`}
+// one-off letters with choices, picked at random when eligible
+const EVL=[
+ {id:'blackmail',when:()=>S.secret>=2,from:'Someone who saw',subj:'I know what you did',body:()=>`I was walking my dog behind ${pick(active()).shop} the other night. I saw everything.\n\nA quiet life is expensive. Ten minutes of your production, left under the third bin on Mill Street.`,
+  choice:[['Pay up (10 min of production)',()=>{gainSafe(-unit()*10);logT('You paid the blackmailer. For now.')}],
+   ['Ignore them',()=>{if(Math.random()<.6){S.heat=Math.min(100,S.heat+25);const v=pick(active());R(v.id).rel-=20;logT(`The blackmailer talked. Police heat +25. ${v.shop} heard everything.`)}else logT('The blackmailer went quiet. Lucky.')}],
+   ['Tip off Det. Marlowe',()=>{S.heat=Math.min(100,S.heat+10);logT('The blackmailer was arrested. Marlowe looked at you for a long time.')}]]},
+ {id:'shortage',when:()=>S.allTime>=5e3,from:'Mozzarella Wholesale',subj:'Cheese shortage',body:"Due to \"circumstances\" this month's mozzarella costs double. Alternatively we can offer Product 7, which is cheese-adjacent.",
+  choice:[['Pay double (4 min of production)',()=>{gainSafe(-unit()*4);logT('You paid for real mozzarella.')}],['Use Product 7',()=>{S.sigCur=Math.max(-1,S.sigCur-.3);logT('Customers noticed Product 7. Signature rating −30%.')}]]},
+ {id:'wedding',when:()=>S.allTime>=2e4,from:'Sofia & Dan',subj:'Catering for 200?',body:"We're getting married next Saturday and our caterer just fled the country (long story). Could you do 200 pizzas? We can pay well. Please. Sofia is not sleeping.",
+  choice:[['Take the job',()=>{gain(unit()*8);S.debuffT=Date.now()+60000;S.debuffM=.8;logT('Wedding catered! Big payout, but your ovens are busy for a minute.')}],['Decline',()=>logT('Sofia and Dan found a taco truck. It went great, apparently.')]]},
+ {id:'union',when:()=>S.b.scooter>=5,from:"Delivery Riders' Union",subj:'Our demands',body:"Helmets with visors (see: the goose incident) and a small raise. Otherwise we strike.",
+  choice:[['Agree (5 min of production, +1% forever)',()=>{gainSafe(-unit()*5);S.flags.union=1;logT('The riders are happy. +1% production.')}],['Refuse',()=>{S.debuffT=Date.now()+120000;S.debuffM=.7;logT('The riders are on strike. Production −30% for 2 minutes.')}]]},
+ {id:'oregano',when:()=>S.allTime>=1e4,from:'A man in a long coat',subj:'Special oregano',body:"Psst. Premium oregano. Very special. Makes customers very, very happy. Cash only. No questions, especially from you.",
+  choice:[['Buy a bag',()=>{if(Math.random()<.5){S.sigCur=Math.min(1,S.sigCur+.35);logT('The oregano was incredible. Signature rating +35%.')}else{S.heat=Math.min(100,S.heat+20);logT('It was not oregano. Police heat +20.')}}],['Walk away',()=>logT('The man in the long coat vanishes into an alley.')]]},
+ {id:'defector',when:()=>active().length>0,from:'A head chef',subj:'Job application',body:()=>{const r=pick(active());S.flags.defR=r.id;return `I am head chef at ${r.shop}. I am tired of ${r.owner} shouting at the dough. Dough can hear, you know.\n\nHire me and I will bring my recipes. Turn me down and I will pretend I never wrote.`},
+  choice:[['Hire them',()=>{const r=rv(S.flags.defR);if(!r)return;S.poached++;R(r.id).str-=8;R(r.id).rel-=15;logT(`You hired ${r.shop}'s head chef. ${r.owner} is furious.`)}],['Turn them down',()=>{const r=rv(S.flags.defR);if(r){R(r.id).rel+=8;logT(`${r.owner} heard you turned down their chef. Respect.`)}}]]},
+ {id:'charity',when:()=>S.allTime>=3e3,from:'Riverside Primary School',subj:'Bake sale for the roof',body:"Our school roof leaks onto the piano. We are holding a bake sale. Any donation helps. The piano thanks you.",
+  choice:[['Donate (3 min of production)',()=>{gainSafe(-unit()*3);active().forEach(r=>R(r.id).rel+=4);S.heat=Math.max(0,S.heat-5);logT('The roof is fixed. The whole town heard about your donation.')}],['Not this time',()=>logT('The piano is still damp.')]]},
+ {id:'celebrity',when:()=>S.allTime>=1e5,from:'Agent of a pop star',subj:'A discreet visit',body:"My client will visit tonight. Incognito. She will be wearing a large hat and three bodyguards. Payment is usually waived for the exposure.",
+  choice:[['Feed her for free',()=>{S.sigCur=Math.min(1,S.sigCur+.2);logT('She posted a photo of your pizza. Signature rating +20%.')}],['Charge double',()=>{gain(unit()*2);S.sigCur=Math.max(-1,S.sigCur-.1);logT('She paid. She also posted a frowning selfie.')}]]},
+ {id:'ghost',when:()=>S.b.oven>=5,from:'Tomasz, night baker',subj:'The oven is haunted',body:"Boss. At 3am the oven door opens by itself. The dough rises faster. Last night someone hummed while I worked and it was not me.\n\nI am not scared. I would like a raise.",
+  choice:[['Hire a priest (2 min of production)',()=>{gainSafe(-unit()*2);logT('The priest blessed the oven. It feels lonelier now.')}],['Leave the ghost alone',()=>{S.flags.ghost=1;logT('The ghost stays. Dough rises faster. +2% production.')}]]},
+ {id:'inspector',when:()=>S.heat>=20,from:'Health Inspector Brandt',subj:'Surprise inspection',body:"I will be visiting tomorrow. Surprise.",
+  choice:[['Slip him an envelope (5 min of production)',()=>{gainSafe(-unit()*5);S.heat=Math.min(100,S.heat+5);logT('Inspection passed. Brandt had a very nice lunch.')}],['Let him inspect',()=>{if(Math.random()<.5){gainSafe(-unit()*3);logT('Fined for a "rogue oregano situation".')}else{S.sigCur=Math.min(1,S.sigCur+.1);logT('Perfect score! The certificate is now framed by the register.')}}]]},
+ {id:'tv',when:()=>S.allTime>=1e7,from:'Channel 4 Food',subj:'Cooking show invitation',body:"We'd like you on 'Dough or Die', live, Saturday prime time. Three rival chefs, one oven, no mercy.",
+  choice:[['Go on the show (10 min of production)',()=>{gainSafe(-unit()*10);S.adT=Date.now()+600000;S.sigCur=Math.min(1,S.sigCur+.15);logT('You won "Dough or Die"! Strength +20 for 10 minutes.')}],['Decline',()=>logT('Luigi went on instead. He cried on air.')]]},
+ {id:'magazine',when:()=>active().length>=2,from:'Crust Monthly',subj:'Interview request',body:"Our readers want to know what you really think of the other pizzerias in town. Be honest. Be quotable.",
+  choice:[['Praise your rivals',()=>{active().forEach(r=>R(r.id).rel+=8);logT('"Competition makes us all better," you said. Rivals were touched.')}],['Trash-talk them',()=>{active().forEach(r=>R(r.id).rel-=10);S.adT=Date.now()+300000;logT('Your quotes went viral. Strength +20 for 5 minutes, and everyone is mad.')}]]},
+ {id:'storm',when:()=>hasBr('harbor'),from:'Harbor master',subj:'Storm warning',body:"A storm is coming in tonight. Your harbor branch is right on the water. Sandbags are available, at a price.",
+  choice:[['Buy sandbags (3 min of production)',()=>{gainSafe(-unit()*3);logT('The harbor branch survived the storm.')}],['Risk it',()=>{if(Math.random()<.5){S.debuffT=Date.now()+120000;S.debuffM=.8;logT('The storm flooded the harbor branch. −20% for 2 minutes.')}else logT('The storm passed by. Lucky.')}]]},
+ {id:'students',when:()=>hasBr('uni'),from:'Student union',subj:'Exam week',body:"It's exam week. 4,000 students. No sleep. Infinite hunger. We propose a deal: half price for students, all week.",
+  choice:[['Deal',()=>{S.frenzy=Date.now()+120000;S.fMult=3;logT('Exam week rush! Production ×3 for 2 minutes.')}],['No discounts',()=>logT('The students went to Slice Slice Baby. Kayla made a video about it.')]]},
+ {id:'feud',when:()=>Object.values(S.pr).some(v=>v<=-60),from:'Town Herald',subj:'Pizza feud boils over',body:()=>{const [k]=Object.entries(S.pr).sort((a,b)=>a[1]-b[1])[0];const [a,b]=k.split('|').map(rv);
+   return `(Clipped from the morning paper.)\n\nThe feud between ${a.shop} and ${b.shop} reached a new low yesterday when ${a.owner} delivered forty empty pizza boxes to ${b.shop}'s front door. ${b.owner} responded by parking a cement mixer in front of ${a.shop}.\n\nPolice say they are "monitoring the situation" and "would like a pizza that isn't involved in any of this".`}},
+ {id:'quiet',when:()=>S.allTime>=1e6&&S.caught===0&&S.arsons===0,from:'Det. Ruth Marlowe',subj:'A clean record',body:"I keep a wall of suspects in my office. You're not on it. I find that suspicious in its own way.\n\nKeep it up. I'll be watching anyway. I watch everybody."}
+];
+function hasBr(id){return !!(S.br&&S.br[id])}
+function sendArc(cid,it,i){const a=ARCS[cid];const body=typeof it.body==='function'?it.body(LO()):it.body;
+  mail(a.from,it.subj,body,it.choice?{choice:{opts:it.choice.map((c,j)=>[c[0],`A:${cid}:${i}:${j}`]),done:null}}:{});if(it.onSend)it.onSend()}
+function sendEv(e){const body=typeof e.body==='function'?e.body():e.body;S.usedL[e.id]=1;
+  mail(e.from,e.subj,body,e.choice?{choice:{opts:e.choice.map((c,j)=>[c[0],`E:${e.id}:${j}`]),done:null}}:{})}
+function letterTick(){const n=Date.now();if(!S.nextLetter){S.nextLetter=n+30000;return}if(n<S.nextLetter)return;
+  S.nextLetter=n+rnd(60,120)*1000;
+  const due=[];for(const cid in ARCS){const i=S.arc[cid]||0,it=ARCS[cid].items[i];if(it&&S.allTime>=it.at&&(!it.when||it.when()))due.push([cid,it,i])}
+  if(due.length){const [cid,it,i]=pick(due);S.arc[cid]=i+1;sendArc(cid,it,i);return}
+  const ev=EVL.filter(e=>!S.usedL[e.id]&&e.when());
+  if(ev.length&&Math.random()<.7){sendEv(pick(ev));return}
+  if(S.allTime>=200)fanMail()}
+function runChoice(k){const p=k.split(':');
+  if(p[0]==='A'){const it=ARCS[p[1]].items[+p[2]];it.choice[+p[3]][1]()}
+  else if(p[0]==='E'){const e=EVL.find(x=>x.id===p[1]);e.choice[+p[2]][1]()}
+  else CHOICE[k]();sigChanged();clampRel()}
+
+// ================= districts, events, strength =================
+const DIST=[
+ {id:'core',name:'Old Town',x:300,y:190,w:600,h:380,at:0},
+ {id:'harbor',name:'Harbor',x:900,y:190,w:300,h:380,at:1e5,cost:5e5,bonus:.04,perk:'Seafood and anchovies are more popular with your customers.'},
+ {id:'uni',name:'University Quarter',x:0,y:190,w:300,h:380,at:1e6,cost:5e6,bonus:.05,perk:'Students help with odd jobs: shady moves are 10% less likely to be traced.'},
+ {id:'hill',name:'Hillside Villas',x:300,y:0,w:600,h:190,at:1e7,cost:5e7,bonus:.06,perk:'Wealthy locals: truffle and gold leaf are more popular.'},
+ {id:'ind',name:'Industrial Park',x:300,y:570,w:600,h:190,at:1e8,cost:5e8,bonus:.08,perk:'Pizza factories and cheese mines produce 50% more.'},
+ {id:'air',name:'Airport',x:900,y:570,w:300,h:190,at:1e10,cost:5e10,bonus:.1,perk:'Tourists: rush orders appear twice as often.'},
+ {id:'rift',name:'The Rift',x:0,y:0,w:300,h:190,at:1e12,cost:5e12,bonus:.15,perk:'Pizza portals and time ovens produce twice as much.'}
+];
+const distOpen=d=>S.allTime>=d.at;
+const brCount=()=>DIST.filter(d=>hasBr(d.id)).length;
+function yourStr(){const n=Date.now();return Math.max(1,Math.round(12*Math.log10(rawPpsNoComp()+10)+5*brCount()+1.5*Math.pow(S.b.franchise,.8)+10*S.sigCur+(S.adT>n?20:0)+(S.flags.statue?10:0)))}
+function rawPpsNoComp(){return B.reduce((a,b)=>a+bpps(b)*S.b[b.id],0)}
+function buyBranch(id){const d=DIST.find(x=>x.id===id);if(!d||hasBr(id)||!distOpen(d)||S.pizzas<d.cost)return;S.pizzas-=d.cost;S.br[id]=1;
+  logT(`You opened a branch in ${d.name}. +${Math.round(d.bonus*100)}% production. ${d.perk}`);sigChanged();renderTown();tick()}
+
+const EVT={
+ festival:{n:'Street festival',d:()=>'A street festival is in full swing. Thousands of hungry people and not enough food stalls.',o:[['Set up a stall',2,()=>{S.frenzy=Date.now()+60000;S.fMult=4;logT('Your festival stall is mobbed. Production ×4 for 60 seconds.')}]]},
+ bus:{n:'Lost tourist bus',d:()=>'A tour bus of fifty hungry tourists is lost and asking for directions.',o:[['Guide them to your shop',0,()=>{gain(unit()*3);logT('Fifty tourists, fifty pizzas, fifty photos.')}],['Send them to a friend',0,()=>{const fr=active().filter(r=>R(r.id).rel>0);const r=fr.length?pick(fr):pick(active());if(!r)return;R(r.id).rel+=15;logT(`You sent the tourists to ${r.shop}. ${r.owner} owes you one.`)}]]},
+ protest:{n:'Protest',need:1,d:e=>`Residents are protesting outside ${rv(e.a).shop} about ${pick(['the smell','the parking','their pineapple policy','loud dough tossing','the price of a margherita'])}.`,o:[['Join the protest',0,e=>{R(e.a).str-=8;R(e.a).rel-=15;logT(`You joined the protest against ${rv(e.a).shop}. They saw you there.`)}],['Hand out free slices',1,()=>{active().forEach(r=>R(r.id).rel+=3);S.heat=Math.max(0,S.heat-5);logT('Free slices calmed everyone down. The town likes you a little more.')}]]},
+ fire:{n:'Kitchen fire',need:1,d:e=>`Smoke is pouring out of one of ${rv(e.a).shop}'s kitchens. An accident, this time.`,o:[['Help put it out',1,e=>{R(e.a).rel+=20;logT(`You helped save ${rv(e.a).shop}. ${rv(e.a).owner} will not forget it.`)}],['Watch it burn',0,e=>{const s=R(e.a);if(s.fr>0){s.fr--;s.burnt++}logT('You watched. Some people noticed you watching.')}],['Take credit for it, loudly',0,e=>{const s=R(e.a);if(s.fr>0){s.fr--;s.burnt++}s.rel-=35;S.heat=Math.min(100,S.heat+15);S.adT=Date.now()+300000;active().forEach(r=>{if(r.id!==e.a)R(r.id).rel-=5});logT('You told everyone it was you. It was not. Now everyone is a little afraid of you. Strength +20 for 5 minutes, heat +15.')}]]},
+ critic:{n:'Il Palato spotted',d:()=>'The famous food critic Il Palato was seen nearby, notebook in hand.',o:[['Send over a free pizza',0,()=>{const d=S.sigCur>0?.2:-.2;S.sigCur=Math.max(-1,Math.min(1,S.sigCur+d));logT(d>0?'Il Palato smiled. Signature rating +20%.':'Il Palato frowned. Signature rating −20%. Maybe fix the recipe first.')}],['Leave them alone',0,()=>logT("Il Palato wandered off toward Luigi's.")]]},
+ brawl:{n:'Staff brawl',need:2,d:e=>`Staff from ${rv(e.a).shop} and ${rv(e.b).shop} are brawling in the street over a parking space.`,o:[['Break it up',0,e=>{addPr(e.a,e.b,15);R(e.a).rel+=5;R(e.b).rel+=5;logT('You broke up the fight. Both sides grudgingly thanked you.')}],['Film it and post it',0,e=>{R(e.a).str-=6;R(e.b).str-=6;addPr(e.a,e.b,-10);if(Math.random()<.3){R(e.a).rel-=10;R(e.b).rel-=10;logT('Your video went viral, and both of them know who filmed it.')}else logT('Your anonymous video went viral. Both shops look terrible.')}]]},
+ market:{n:"Farmers' market",d:()=>"The farmers' market has the best tomatoes of the season.",o:[['Buy fresh produce',2,()=>{S.freshT=Date.now()+180000;sigChanged();logT('Fresh produce! Signature pizza +15% for 3 minutes.')}]]},
+ truck:{n:'Abandoned food truck',d:()=>'A food truck sits abandoned by the river, keys still in the ignition.',o:[['Claim it',0,()=>{S.b.truck++;S.heat=Math.min(100,S.heat+8);renderBuildings();syncStaff();logT('You now own a slightly stolen food truck. Heat +8.')}],['Report it',0,()=>{S.heat=Math.max(0,S.heat-8);logT('The police thanked you. Heat −8.')}]]},
+ contest:{n:'Pizza eating contest',d:()=>'A charity pizza eating contest needs a sponsor.',o:[['Sponsor it',3,()=>{S.adT=Date.now()+300000;active().forEach(r=>R(r.id).rel+=2);logT('Your logo was on every napkin. Strength +20 for 5 minutes.')}]]},
+ smuggle:{n:'Night shipment',need:1,d:e=>`A truck is unloading unmarked crates of cheese behind ${rv(e.a).shop} at 2am.`,o:[['Tip off the police',0,e=>{R(e.a).str-=12;if(Math.random()<.35){R(e.a).rel-=25;logT(`The police raided ${rv(e.a).shop}. Somebody told them who called.`)}else logT(`The police raided ${rv(e.a).shop}. Nobody knows who called.`)}],['Buy a crate',1,()=>{S.sigCur=Math.min(1,S.sigCur+.15);S.heat=Math.min(100,S.heat+5);logT('Smuggled cheese is suspiciously good. Rating +15%, heat +5.')}],['Mind your business',0,()=>logT('You saw nothing. That is a skill.')]]}
+};
+function spawnEvent(){const act=active();const types=Object.keys(EVT).filter(k=>(EVT[k].need||0)<=act.length);if(!types.length)return;
+  const t=pick(types),e={id:++S.evSeq,t,until:Date.now()+90000};
+  if(EVT[t].need){const sh=[...act].sort(()=>Math.random()-.5);e.a=sh[0].id;if(EVT[t].need>1)e.b=sh[1].id;const r=rv(e.a);e.x=r.x+rnd(-45,45);e.y=r.y+rnd(-40,40)}
+  else{const ds=DIST.filter(distOpen),d=pick(ds);e.x=d.x+rnd(.15,.85)*d.w;e.y=d.y+rnd(.2,.8)*d.h}
+  e.desc=EVT[t].d(e);S.events.push(e);say(`On the map: ${EVT[t].n}.`);renderMap()}
+function eventTick(){const n=Date.now();const before=S.events.length;S.events=S.events.filter(e=>e.until>n);
+  if(S.events.length!==before&&String(selR).startsWith('e:')&&!S.events.some(e=>'e:'+e.id===selR))selR='me';
+  if(!S.nextEv)S.nextEv=n+40000;
+  if(n>=S.nextEv&&S.allTime>=500){S.nextEv=n+rnd(60,140)*1000;if(S.events.length<3)spawnEvent()}}
+function doEvent(id,i){const e=S.events.find(x=>x.id===id);if(!e)return;const o=EVT[e.t].o[i];const c=o[1]*unit();if(S.pizzas<c)return;
+  S.pizzas-=c;o[2](e);S.events=S.events.filter(x=>x!==e);selR='me';clampRel();renderTown();tick()}
+
+// extra rival actions
+function detP(r,base,frame){return Math.min(.95,base*(1+S.heat/100)*(R(r.id).spied>Date.now()?.5:1)*(has('d_law')?.8:1)*(hasBr('uni')?.9:1)*(r.rich?1.3:1)+(frame?.15:0))}
+function meddle(id,k,other){const r=rv(id),s=R(id),o=other&&rv(other);const now=Date.now();if(now<s.cd)return;
+  const cost={dinner:2,rumor:2,peace:3,bakeoff:5}[k]*unit()*(r.rich?3:1);if(S.pizzas<cost)return;
+  if((k==='rumor'||k==='peace')&&!o)return;
+  if(k==='peace'&&(s.rel<20||R(other).rel<20))return;
+  if(k==='dinner'&&s.rel<=-40)return;
+  S.pizzas-=cost;s.cd=now+(k==='bakeoff'?60000:15000);
+  if(k==='dinner'){s.rel+=8;s.spied=Math.max(s.spied,now+300000);const pl=S.plots.filter(p=>!p.known&&p.members.includes(id));if(pl.length&&Math.random()<.6){pl.forEach(p=>revealPlot(p,r.owner));logT(`Over dessert, ${r.owner} let something slip.`)}else logT(`Dinner with ${r.owner}. Pleasant. They said nothing interesting.`)}
+  if(k==='rumor'){if(Math.random()<detP(r,.25)){s.rel-=15;R(other).rel-=10;S.secret=Math.max(0,S.secret);logT(`Your rumour was traced back to you. ${r.shop} and ${o.shop} are both annoyed.`)}
+    else{addPr(id,other,-20);S.secret++;logT(`${r.owner} now believes ${o.owner} has been badmouthing them.`)}}
+  if(k==='peace'){addPr(id,other,25);s.rel+=3;R(other).rel+=3;logT(`You brokered a truce between ${r.shop} and ${o.shop}.`)}
+  if(k==='bakeoff'){const me=S.sigCur*50+yourStr()*.5+rnd(0,30),them=s.str*.6+rnd(0,30);
+    if(me>=them){s.str-=10;s.rel-=5;S.adT=now+180000;logT(`You won the public bake-off against ${r.shop}! Their strength −10, yours +20 for 3 minutes.`);
+      mail(r.owner,'The bake-off',pick(['The judges were clearly bribed. I will be appealing.','Congratulations. Enjoy it. It will not happen twice.','Fine. Your crust was better. Today.']))}
+    else{s.str+=5;s.rel+=5;logT(`${r.shop} won the bake-off. They were gracious about it, which somehow makes it worse.`)}}
+  clampRel();renderTown();tick()}
+function selfAct(k){const n=Date.now();if(n<(S.selfCd||0))return;const c={charity:5,payoff:10,ads:4,lielow:3}[k]*unit();if(S.pizzas<c)return;S.pizzas-=c;S.selfCd=n+10000;
+  if(k==='charity'){active().forEach(r=>R(r.id).rel+=6);S.heat=Math.max(0,S.heat-10);logT('You hosted a charity dinner. Everyone likes you a bit more. Heat −10.')}
+  if(k==='payoff'){if(Math.random()<.25){S.heat=Math.min(100,S.heat+30);logT('Det. Marlowe returned the envelope. With a note. Heat +30.')}else{S.heat=Math.max(0,S.heat-40);logT('Someone at the station lost some paperwork. Heat −40.')}}
+  if(k==='ads'){S.adT=n+300000;logT('Billboards all over town. Strength +20 for 5 minutes.')}
+  if(k==='lielow'){S.heat=Math.max(0,S.heat-15);S.debuffT=n+60000;S.debuffM=.85;logT('You kept the shop quiet for a while. Heat −15, production −15% for a minute.')}
+  renderTown();tick()}
+
+// ================= map =================
+function vb(){let x0=300,y0=190,x1=900,y1=570;DIST.forEach(d=>{if(distOpen(d)){x0=Math.min(x0,d.x);y0=Math.min(y0,d.y);x1=Math.max(x1,d.x+d.w);y1=Math.max(y1,d.y+d.h)}});return [x0,y0,x1-x0,y1-y0]}
+const ART={
+ harbor:`<rect x="900" y="190" width="110" height="380" fill="#e2d6bb"/><rect x="1010" y="190" width="190" height="380" fill="#8cc4e0"/>${[250,330,410,490].map(y=>`<rect x="1000" y="${y}" width="80" height="10" fill="#a8835a"/>`).join('')}<path d="M1120 300l30 0-6 10h-18z" fill="#fff"/><path d="M1135 300v-22l14 18z" fill="#fff"/><path d="M1100 450l40 0-8 12h-24z" fill="#d7261e"/>`,
+ uni:`<rect x="0" y="190" width="300" height="380" fill="#e9e0cc"/><rect x="70" y="270" width="160" height="110" rx="8" fill="#b9d49a"/>${[[40,210],[130,210],[220,210],[40,420],[130,420],[220,420]].map(([x,y])=>`<rect x="${x}" y="${y}" width="60" height="40" fill="#c9b79a"/><path d="M${x-4} ${y}l34-14 34 14z" fill="#8a6a4a"/>`).join('')}`,
+ hill:`<rect x="300" y="0" width="600" height="190" fill="#cfe0b0"/><ellipse cx="420" cy="170" rx="180" ry="90" fill="#b5d08f"/><ellipse cx="760" cy="180" rx="200" ry="100" fill="#a9c98a"/>${[[380,90],[470,70],[690,80],[800,110],[560,120]].map(([x,y])=>`<rect x="${x}" y="${y}" width="26" height="20" fill="#fff"/><path d="M${x-3} ${y}l16-10 16 10z" fill="#c2452e"/>`).join('')}`,
+ ind:`<rect x="300" y="570" width="600" height="190" fill="#d2ccc0"/>${[[340,610],[470,640],[720,610],[820,650]].map(([x,y])=>`<rect x="${x}" y="${y}" width="70" height="45" fill="#9a8f80"/><rect x="${x+50}" y="${y-30}" width="10" height="30" fill="#7a6f60"/>`).join('')}<path d="M300 735H900" stroke="#6a5f50" stroke-width="4" stroke-dasharray="10 6"/>`,
+ air:`<rect x="900" y="570" width="300" height="190" fill="#d8dccc"/><rect x="930" y="650" width="250" height="34" fill="#555"/><path d="M940 667H1170" stroke="#fff" stroke-width="3" stroke-dasharray="14 10"/><rect x="950" y="600" width="16" height="40" fill="#888"/><rect x="944" y="594" width="28" height="10" fill="#9bd4f5"/>`,
+ rift:`<rect x="0" y="0" width="300" height="190" fill="#2a1840"/><circle cx="150" cy="95" r="70" fill="#4b2a75"/><circle cx="150" cy="95" r="45" fill="#7b3fb0"/><circle cx="150" cy="95" r="22" fill="#f2b25c"/><circle cx="150" cy="95" r="15" fill="#c9301f"/>`
+};
+const CORE=`<g transform="translate(300 190)"><rect width="600" height="380" fill="#e7dcc3"/>
+  <g fill="#d6c8aa">${[[20,20,90,30],[160,20,100,30],[360,20,110,30],[500,20,80,30],[20,170,90,70],[400,170,120,40],[150,330,60,40],[380,330,60,40]].map(b=>`<rect x="${b[0]}" y="${b[1]}" width="${b[2]}" height="${b[3]}" rx="4"/>`).join('')}</g>
+  <rect x="220" y="250" width="160" height="62" rx="10" fill="#b9d49a"/>${[[240,268],[262,290],[300,272],[340,292],[358,266]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="9" fill="#7fae5c"/>`).join('')}
+  <path d="M-10 236C110 210 180 262 300 244S500 206 610 252" stroke="#8cc4e0" stroke-width="22" fill="none"/>
+  <g stroke="#fbf6ea" stroke-width="12" fill="none"><path d="M0 75H600M0 160H600M0 335H600M60 0V380M210 0V380M390 0V380M540 0V380"/></g>
+  <text x="300" y="156" text-anchor="middle" font-size="10" fill="#8a7a6a">VIA ROMA</text></g>`;
+function renderMap(){const now=Date.now();const v=vb();const f=v[2]/620;
+  $('map').setAttribute('viewBox',v.join(' '));
+  let h=`<rect x="0" y="0" width="1200" height="760" fill="#cfe0b0"/>${CORE}`;
+  DIST.forEach(d=>{if(d.id!=='core'&&distOpen(d))h+=ART[d.id]});
+  const mk=(x,y,inner,attrs='')=>`<g ${attrs} transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${f.toFixed(3)})">${inner}</g>`;
+  // district labels & branches
+  DIST.forEach(d=>{if(d.id==='core'||!distOpen(d))return;const cx=d.x+(d.id==='harbor'?d.w*.62:d.w/2),cy=d.y+(d.id==='harbor'?d.h*.9:d.id==='ind'||d.id==='air'?d.h*.2:d.h*.13);const own=hasBr(d.id);
+    h+=mk(cx,cy,`<rect class="ring" x="-62" y="-13" width="124" height="26" rx="13" fill="${own?'#d7261e':'#fffdf6'}" stroke="#2a130c" stroke-opacity=".3"/><text y="4" text-anchor="middle" font-size="11" font-weight="700" fill="${own?'#fff':'#2a130c'}">${d.name}${own?' ★':''}</text>`,`class="hq${selR==='d:'+d.id?' sel':''}" data-r="d:${d.id}" tabindex="0" role="button" aria-label="${d.name} district"`)});
+  const act=active();
+  for(const a of act)for(const b of act){if(a.id>=b.id)continue;const pv=prel(a.id,b.id);const al=rAlly(a.id,b.id);if(Math.abs(pv)<25&&!al)continue;
+    h+=`<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${al?'#e0a100':pv<0?'#d7261e':'#2f8f3a'}" stroke-width="${(al?4:1+Math.abs(pv)/30)*f}" stroke-dasharray="${pv<0?4*f+' '+4*f:'none'}" opacity=".55"/>`}
+  // you
+  const nf=Math.min(S.b.franchise,14);let mine='';
+  for(let i=0;i<nf;i++){const ang=i/nf*Math.PI*2;mine+=`<rect x="${Math.cos(ang)*40-4}" y="${Math.sin(ang)*30-4}" width="8" height="8" rx="2" fill="#d7261e" stroke="#fff"/>`}
+  h+=mk(600,385,mine+`<circle class="ring" r="20" fill="#fff" stroke="#d7261e" stroke-width="3"/><path d="M-10 8V-2l10-9 10 9V8z" fill="#d7261e"/><text y="36" text-anchor="middle" font-size="12" font-weight="700" fill="#2a130c">${esc(S.name)} · ${yourStr()}</text>`,`class="hq${selR==='me'?' sel':''}" data-r="me" tabindex="0" role="button" aria-label="Your pizzeria"`);
+  // rivals
+  for(const r of RV){const s=R(r.id);
+    if(!s.on){if(S.allTime>=r.unlock*.2&&(!r.district||hasBr(r.district)||distOpen(DIST.find(d=>d.id===r.district))))h+=mk(r.x,r.y,`<rect x="-18" y="-14" width="36" height="28" rx="4" fill="none" stroke="#9a8a7a" stroke-dasharray="4 3"/><text y="4" text-anchor="middle" font-size="9" fill="#7a6a5a">For lease</text>`);continue}
+    let ring='';const tot=s.fr+s.burnt;
+    for(let i=0;i<tot;i++){const a=i/Math.max(tot,1)*Math.PI*2-1,x=Math.cos(a)*34,y=Math.sin(a)*27;
+      ring+=i<s.fr?`<rect x="${x-4}" y="${y-4}" width="8" height="8" rx="2" fill="${r.color}" stroke="#fff"/>`:`<rect x="${x-4}" y="${y-4}" width="8" height="8" rx="2" fill="#333"/><path class="fl" d="M${x-3} ${y-3}q3-8 6 0z" fill="#ff8a1e"/>`}
+    const relc=s.ally?'#2f8f3a':s.rel>=20?'#7fae5c':s.rel>-20?'#9a8a7a':s.rel>-50?'#e0a100':'#d7261e';
+    const attrs=`class="hq${selR===r.id?' sel':''}" data-r="${r.id}" tabindex="0" role="button" aria-label="${esc(r.shop)}"`;
+    if(s.closed){h+=mk(r.x,r.y,`<circle class="ring" r="18" fill="#bbb" stroke="#777" stroke-width="2"/><path d="M-9 7V-1l9-8 9 8V7z" fill="${s.bought?r.color:'#444'}" opacity=".6"/>${s.bought?'':'<path class="fl" d="M-5 -4q5-14 10 0z" fill="#ff8a1e"/>'}<text y="32" text-anchor="middle" font-size="11" fill="#555">${esc(r.shop)} (${s.bought?'yours':'closed'})</text>`,attrs);continue}
+    h+=mk(r.x,r.y,ring+`<circle class="ring" r="18" fill="#fff" stroke="${r.color}" stroke-width="3"/><path d="M-9 7V-1l9-8 9 8V7z" fill="${r.color}"/><circle cx="15" cy="-14" r="6" fill="${relc}" stroke="#fff" stroke-width="2"/><text y="32" text-anchor="middle" font-size="11" font-weight="700" fill="#2a130c">${esc(r.shop)} · ${Math.round(s.str)}</text>`,attrs)}
+  // events
+  S.events.forEach(e=>{h+=mk(e.x,e.y,`<circle class="pulse ring" r="13" fill="#ffc23a" stroke="#2a130c" stroke-width="2"/><text y="5" text-anchor="middle" font-size="15" font-weight="700" fill="#2a130c">!</text><text y="28" text-anchor="middle" font-size="10" font-weight="700" fill="#2a130c">${EVT[e.t].n}</text>`,`class="hq${selR==='e:'+e.id?' sel':''}" data-r="e:${e.id}" tabindex="0" role="button" aria-label="Event: ${EVT[e.t].n}"`)});
+  $('map').innerHTML=h}
+function relBar(v){return `<div class="relbar"><i style="left:${50+Math.min(0,v)/2}%;width:${Math.abs(v)/2}%;background:${v>=0?'var(--basil)':'var(--red)'}"></i></div>`}
+const btn=(attrs,label,right,ok,cls='')=>`<button class="act ${cls}" ${attrs} ${ok?'':'disabled'}><span>${label}</span><span>${right}</span></button>`;
+function renderDossier(){const d=$('dossier');const now=Date.now();const u=unit();
+  if(String(selR).startsWith('e:')){const e=S.events.find(x=>'e:'+x.id===selR);if(!e){selR='me';return renderDossier()}const T=EVT[e.t];
+    d.innerHTML=`<h3>${T.n}</h3><p class="who">Gone in ${Math.ceil((e.until-now)/1000)}s</p><p>${esc(e.desc)}</p><div class="acts2">${T.o.map((o,i)=>btn(`data-ev="${e.id}" data-i="${i}"`,o[0],o[1]?fmt(o[1]*u):'free',S.pizzas>=o[1]*u)).join('')}</div>`;return}
+  if(String(selR).startsWith('d:')){const ds=DIST.find(x=>'d:'+x.id===selR);const own=hasBr(ds.id);const here=RV.filter(r=>r.district===ds.id&&R(r.id).on);
+    d.innerHTML=`<h3>${ds.name}</h3><p class="who">${own?'You have a branch here.':'District'}</p><p>${ds.perk}</p>
+     <dl><dt>Branch bonus</dt><dd>+${Math.round(ds.bonus*100)}% production</dd><dt>Rivals here</dt><dd>${here.map(r=>esc(r.shop)).join(', ')||'None'}</dd></dl>
+     ${own?'':`<div class="acts2">${btn(`data-br="${ds.id}"`,'Open a branch here',fmt(ds.cost),S.pizzas>=ds.cost)}</div>`}`;return}
+  if(selR==='me'){const debuff=S.debuffT>now;const scd=(S.selfCd||0)>now?Math.ceil((S.selfCd-now)/1000):0;
+    const next=DIST.find(x=>!distOpen(x));
+    d.innerHTML=`<h3>${esc(S.name)} Pizzeria</h3><p class="who">That's you. Click a rival, district or event on the map.</p>
+    <dl><dt>Your strength</dt><dd>${yourStr()}</dd><dt>Competition</dt><dd>−${Math.round((1-compMult())*100)}% production</dd><dt>Allies, buyouts, branches</dt><dd>+${Math.round((allyMult()-1)*100)}%</dd>
+    <dt>Police heat</dt><dd>${Math.round(S.heat)}</dd><dt>Syndicate</dt><dd>${S.syn==='in'?'Protected (−5%)':S.syn==='out'?'Refused':'Unknown'}</dd>
+    ${debuff?`<dt>Production penalty</dt><dd>×${S.debuffM} for ${Math.ceil((S.debuffT-now)/1000)}s</dd>`:''}${S.promoT>now?`<dt>Joint promotion</dt><dd>+10% for ${Math.ceil((S.promoT-now)/1000)}s</dd>`:''}${S.adT>now?`<dt>Publicity</dt><dd>+20 strength for ${Math.ceil((S.adT-now)/1000)}s</dd>`:''}
+    <dt>Branches</dt><dd>${brCount()} of ${DIST.length-1}</dd>${next?`<dt>Town grows at</dt><dd>${fmt(next.at)} baked</dd>`:''}</dl>
+    <h4>Your moves${scd?` (wait ${scd}s)`:''}</h4><div class="acts2">
+     ${btn('data-me="ads"','Advertising blitz (+20 strength, 5 min)',fmt(4*u),S.pizzas>=4*u&&!scd)}
+     ${btn('data-me="charity"','Charity dinner (all rivals warmer, heat −10)',fmt(5*u),S.pizzas>=5*u&&!scd)}
+     ${btn('data-me="lielow"','Lie low (heat −15, slower for 1 min)',fmt(3*u),S.pizzas>=3*u&&!scd)}
+     ${btn('data-me="payoff"','Pay off the police (heat −40, 25% backfire)',fmt(10*u),S.pizzas>=10*u&&!scd,'shady')}</div>
+    <h4>Recent events</h4><ul class="log">${S.log.map(l=>`<li>${esc(l)}</li>`).join('')||'<li>Quiet so far.</li>'}</ul>`;return}
+  const r=rv(selR),s=R(selR);
+  if(!s||!s.on){d.innerHTML=`<h3>Empty lot</h3><p>Someone will open here once the town has grown.</p>`;return}
+  const spied=s.spied>now;const Y=yourStr();
+  let h=`<h3>${esc(r.shop)}</h3><p class="who">${esc(r.owner)}</p><p>${esc(r.desc)}</p>
+   <dl><dt>Relationship</dt><dd>${relLabel(s.rel,s.ally)} (${Math.round(s.rel)})</dd></dl>${relBar(s.rel)}
+   <dl><dt>Their strength</dt><dd>${Math.round(s.str)} <span style="font-weight:400;color:var(--muted)">vs your ${Y}</span></dd><dt>Franchises</dt><dd>${s.fr}${s.burnt?` (${s.burnt} burned)`:''}</dd><dt>Status</dt><dd>${s.closed?(s.bought?'Bought out':'Closed for good'):'Open'}</dd></dl>`;
+  const others=active().filter(o=>o.id!==r.id);
+  if(others.length)h+=`<h4>How they feel about the others</h4><div class="feuds">${others.map(o=>{const v=prel(r.id,o.id),al=rAlly(r.id,o.id);return `<div class="frow"><span>${esc(o.shop)}</span><span>${al?'<b class="ally">Allies</b>':relLabel(v)+' ('+Math.round(v)+')'}</span>${relBar(v)}</div>`}).join('')}</div>`;
+  const kp=S.plots.filter(p=>p.known&&!p.done&&(p.members.includes(r.id)||p.target===r.id));
+  if(kp.length)h+=`<h4>Known conspiracies</h4><div class="feuds">${kp.map(p=>`<span>${esc(p.name)}: ${p.members.includes(r.id)?'plotting against '+esc(nm(p.target)):'target of '+esc((p.you?['you']:[]).concat(p.members.map(nm)).join(', '))}</span>`).join('')}</div>`;
+  if(s.closed){d.innerHTML=h;return}
+  const cd=s.cd>now?Math.ceil((s.cd-now)/1000):0;const rm=r.rich?3:1;
+  const inv=others.some(o=>o.id===S.frameSel)?S.frameSel:'';
+  h+=`<h4>Friendly${cd?` (wait ${cd}s)`:''}</h4><div class="acts2">${FRD.map(a=>{const c=actCost(r,a.c);return btn(`data-f="${a.k}"`,a.n,a.ok(s)?fmt(c):esc(a.why||''),a.ok(s)&&S.pizzas>=c&&!cd)}).join('')}
+    ${btn('data-m="dinner"','Invite to dinner (they may let a secret slip)',s.rel>-40?fmt(2*u*rm):"They won't come",s.rel>-40&&S.pizzas>=2*u*rm&&!cd)}
+    ${btn('data-m="bakeoff"','Challenge to a public bake-off',fmt(5*u*rm),S.pizzas>=5*u*rm&&!cd)}</div>
+   <div class="frame"><label for="frameSel">Other rival</label><select id="frameSel"><option value="">Nobody</option>${others.map(o=>`<option value="${o.id}"${inv===o.id?' selected':''}>${esc(o.shop)}</option>`).join('')}</select></div>
+   <h4>Meddle</h4><div class="acts2">
+    ${btn('data-m="rumor"',inv?`Tell them ${esc(rv(inv).shop)} badmouths them`:'Spread a rumour (pick a rival)',`${fmt(2*u*rm)} · ${Math.round(detP(r,.25)*100)}% risk`,!!inv&&S.pizzas>=2*u*rm&&!cd,'shady')}
+    ${inv?['boycott','smear','matchbox'].map(k=>{const ok=R(inv).rel>=30&&prel(inv,r.id)<=10;return btn(`data-cp="${k}"`,`Plot ${k==='matchbox'?'an':'a'} ${PK[k].toLowerCase()} with ${esc(rv(inv).shop)}`,ok?fmt(6*u):(R(inv).rel<30?'They must like you (30+)':'They like this rival too much'),ok&&S.pizzas>=6*u,'shady')}).join(''):''}
+    ${btn('data-m="peace"',inv?`Broker peace with ${esc(rv(inv).shop)}`:'Broker peace (pick a rival)',inv&&(s.rel<20||R(inv).rel<20)?'Both must like you':fmt(3*u*rm),!!inv&&s.rel>=20&&R(inv).rel>=20&&S.pizzas>=3*u*rm&&!cd)}</div>
+   <h4>Shady ${inv?`(blamed on ${esc(rv(inv).shop)}, +${fmt(u*3)})`:''}</h4>
+   <div class="acts2">${Object.entries(SH).filter(([k])=>k==='hq'?s.fr===0:k==='arson'?s.fr>0:true).map(([k,a])=>{const c=actCost(r,a.c)+(inv?u*3:0);
+     return btn(`data-s="${k}"`,a.n,`${fmt(c)} · ${Math.round(detP(r,a.det,inv)*100)}% risk`,S.pizzas>=c&&!cd,'shady')}).join('')}</div>`;
+  d.innerHTML=h}
+function renderShare(){const Y=yourStr();const rows=[[S.name+' (you)',Y,'#d7261e'],...active().map(r=>[r.shop,R(r.id).str,r.color])];const tot=rows.reduce((a,r)=>a+r[1],0)||1;
+  $('share').innerHTML=`<h4>Market share</h4>`+rows.sort((a,b)=>b[1]-a[1]).map(([n,v,c])=>`<div class="srow"><span>${esc(n)}</span><span class="sbar"><i style="width:${v/tot*100}%;background:${c}"></i></span><span>${Math.round(v/tot*100)}%</span></div>`).join('')}
+
+// ================= rival society & conspiracies =================
+const SHORT={luigi:"Luigi's",slice:'Slice',rosa:"Rosa's",dough:'Dough Bros',megaza:'MegaZa',navarro:'Salty Crust',okafor:'Dr. Pizza'};
+const nm=id=>id==='me'?'you':rv(id).shop;
+function gossip(t,loud){S.gossip.unshift(t);S.gossip.length=Math.min(S.gossip.length,16);if(loud)say(t)}
+const rAlly=(a,b)=>!!S.rall[pk(a,b)];
+const VERB={reviews:'posted fake reviews about',poach:'poached a chef from',oven:'sabotaged the ovens of',arson:'set fire to a franchise of'};
+function rivalHit(r,o){const so=R(o.id);const kinds=['reviews','poach','oven'];if(prel(r.id,o.id)<-70&&so.fr>0)kinds.push('arson');const k=pick(kinds);
+  so.str-={reviews:5,poach:6,oven:8,arson:12}[k];if(k==='poach')R(r.id).str+=3;if(k==='arson'){so.fr--;so.burnt++}
+  if(Math.random()<.45){addPr(r.id,o.id,-12);active().forEach(x=>{if(x.id!==r.id&&x.id!==o.id&&rAlly(x.id,o.id))addPr(x.id,r.id,-15)});gossip(`${r.shop} ${VERB[k]} ${o.shop}, and got caught.`,k==='arson')}
+  else if(Math.random()<.3){so.rel-=k==='arson'?16:8;gossip(`Someone ${VERB[k]} ${o.shop}. ${o.owner} suspects you.`,true)}
+  else{const xs=active().filter(z=>z.id!==o.id);const x=pick(xs);addPr(o.id,x.id,-10);gossip(`Someone ${VERB[k]} ${o.shop}. ${o.owner} blames ${x.shop}.`)}}
+const CHAT=[[6,'{a} and {b} were seen sharing a bottle of wine on the terrace.'],[5,'{a} sent {b} a birthday cake. It had their logo on it, in icing.'],[4,'{a} lent {b} a pizza peel after theirs snapped.'],
+ [-6,'{a} mocked {b}\'s crust on local radio.'],[-5,'{a} parked a delivery van across {b}\'s entrance. Twice.'],[-7,'{a} told the Herald that {b} uses frozen dough.'],[-4,'{a} and {b} argued loudly about anchovies at the market.']];
+function rivalSocial(){const act=active();if(act.length<2)return;
+  for(const a of act)for(const b of act){if(a.id>=b.id)continue;const k=pk(a.id,b.id),v=prel(a.id,b.id);
+    if(!S.rall[k]&&v>=60&&Math.random()<.2){S.rall[k]=1;gossip(`${a.shop} and ${b.shop} announced a business alliance.`,true)}
+    else if(S.rall[k]&&v<20){delete S.rall[k];gossip(`The alliance between ${a.shop} and ${b.shop} has collapsed.`,true)}}
+  for(const r of act){if(Math.random()>.4)continue;const others=act.filter(o=>o.id!==r.id);
+    const foe=others.reduce((m,o)=>!m||prel(r.id,o.id)<prel(r.id,m.id)?o:m,null),fr=others.reduce((m,o)=>!m||prel(r.id,o.id)>prel(r.id,m.id)?o:m,null);
+    if(foe&&prel(r.id,foe.id)<-30&&Math.random()<.55*r.temper+.15)rivalHit(r,foe);
+    else if(fr&&prel(r.id,fr.id)>30&&Math.random()<.5){R(r.id).str+=2;R(fr.id).str+=2;addPr(r.id,fr.id,4);if(Math.random()<.4)gossip(`${r.shop} and ${fr.shop} are sharing suppliers. Both are doing well.`)}
+    else if(Math.random()<.45){const o=pick(others),c=pick(CHAT);addPr(r.id,o.id,c[0]);gossip(c[1].replace('{a}',r.shop).replace('{b}',o.shop))}}
+  // friends of friends, enemies of enemies
+  for(const r of act){const s=R(r.id);const al=act.filter(o=>o.id!==r.id&&rAlly(r.id,o.id));
+    if(al.length){const avg=al.reduce((x,o)=>x+R(o.id).rel,0)/al.length;s.rel+=(avg-s.rel)*.04}
+    act.forEach(o=>{if(o.id!==r.id&&prel(r.id,o.id)<-50&&R(o.id).rel<-40)s.rel+=1.5})}
+  // the strong swallow the weak
+  for(const r of act){const s=R(r.id);if(s.str<45||Math.random()>.08)continue;const w=act.find(o=>o.id!==r.id&&!R(o.id).closed&&R(o.id).str<8&&!R(o.id).ally);
+    if(w){const sw=R(w.id);sw.closed=true;sw.takenBy=r.id;s.fr+=sw.fr;s.str+=10;gossip(`${r.shop} has bought out ${w.shop}. ${w.owner} handed over the keys in tears.`,true);
+      mail(w.owner,'Goodbye',`${r.owner} made an offer I could not refuse. The shop is theirs now.\n\nI wanted you to hear it from me.`)}}}
+
+// conspiracies
+const OPS=['Mozzarella','Breadstick','Midnight Oven','Crust Fall','Anchovy','Red Sauce','Cold Calzone','Burnt Edge','Pineapple Sunrise','Empty Box','Last Slice','Black Olive','Stale Crust'];
+const PK={boycott:'Boycott',smear:'Smear campaign',matchbox:'Arson ring',cartel:'Price cartel'};
+const PKD={boycott:'turn customers away from',smear:'destroy the reputation of',matchbox:'burn down franchises of',cartel:'fix prices and squeeze out'};
+const mem=p=>p.members.map(nm).join(', ');
+function revealPlot(p,src){if(p.known)return;p.known=true;
+  mail(src,p.name,`${src==='Your spy'?'My report':'You did not hear this from me'}.\n\n${p.members.map(id=>rv(id).shop).join(' and ')} are working together to ${PKD[p.kind]} ${p.target==='me'?'you':rv(p.target).shop}. They call it ${p.name}.\n\nThey are about ${Math.round(p.prog)}% ready.`);
+  gossip(`Rumours spread of a conspiracy called ${p.name}.`)}
+function formPlots(){const act=active();const live=S.plots.filter(p=>!p.done);if(live.length>=3||act.length<2||Math.random()>.3)return;
+  for(const L of [...act].sort(()=>Math.random()-.5)){const sl=R(L.id);let tgt=null;
+    const foes=act.filter(o=>o.id!==L.id&&prel(L.id,o.id)<-45);
+    if(sl.rel<-40&&!sl.ally&&(!foes.length||Math.random()<.6))tgt='me';else if(foes.length)tgt=pick(foes).id;
+    if(!tgt||live.some(p=>p.target===tgt))continue;
+    const hate=x=>tgt==='me'?R(x).rel:prel(x,tgt);
+    const rec=act.filter(o=>o.id!==L.id&&o.id!==tgt&&hate(o.id)<-15&&prel(L.id,o.id)>-10&&!(tgt==='me'&&R(o.id).ally)).sort(()=>Math.random()-.5).slice(0,2);
+    if(!rec.length)continue;
+    const members=[L.id,...rec.map(o=>o.id)];
+    const p={id:++S.plotSeq,name:'Operation '+pick(OPS),kind:pick(members.length>=3?['boycott','smear','matchbox','cartel']:['boycott','smear','matchbox']),target:tgt,members,prog:0,known:false,mine:false,you:false,warned:false};
+    S.plots.push(p);
+    if(tgt==='me'){const tell=act.find(o=>R(o.id).ally&&!members.includes(o.id));if(tell)revealPlot(p,rv(tell).owner)}
+    else if(R(tgt).ally&&Math.random()<.5)revealPlot(p,rv(tgt).owner);
+    return}}
+function endPlot(p,why){p.done=true;S.plots=S.plots.filter(x=>x!==p);if(why)gossip(why,true)}
+function applyPlot(p){const now=Date.now();const half=p.warned?.5:1;let t;
+  if(p.target==='me'){
+    if(p.kind==='boycott'){S.debuffT=now+180000;S.debuffM=.6;t='Your customers were turned away all afternoon. Production −40% for 3 minutes.'}
+    if(p.kind==='smear'){S.sigCur=Math.max(-1,S.sigCur-.4);active().forEach(r=>R(r.id).rel-=10);t='A smear campaign hit you. Signature rating −40%, every rival likes you less.'}
+    if(p.kind==='matchbox'){if(S.syn==='in')t='Someone tried to burn your franchises. The Syndicate stopped them.';else{const n=Math.min(2,S.b.franchise);S.b.franchise-=n;renderBuildings();syncStaff();t=`An arson ring burned ${n} of your franchises.`}}
+    if(p.kind==='cartel'){p.members.forEach(id=>R(id).str+=15);t='A price cartel squeezed your margins. Its members grew stronger.'}
+    S.plotsHit++;mail('Town Herald',p.name+' succeeds',`${p.members.map(id=>rv(id).shop).join(', ')} pulled it off. ${t}`)}
+  else{const s=R(p.target);
+    if(p.kind==='boycott')s.str-=25*half;
+    if(p.kind==='smear')active().forEach(o=>{if(o.id!==p.target)addPr(o.id,p.target,-15*half)});
+    if(p.kind==='matchbox'){const n=Math.min(s.fr,p.warned?1:2);s.fr-=n;s.burnt+=n}
+    if(p.kind==='cartel')p.members.forEach(id=>R(id).str+=10);
+    t=`${p.name} ${p.warned?'partly ':''}succeeded against ${rv(p.target).shop}.`;
+    if(p.you){S.adT=now+300000;p.members.forEach(id=>R(id).rel+=10);S.secret++;t+=' You shared in the spoils: strength +20 for 5 minutes.'}}
+  for(const a of p.members)for(const b of p.members)if(a<b)addPr(a,b,10);
+  endPlot(p,p.target==='me'?null:t);if(p.target==='me')logT(t)}
+function plotTick(){for(const p of [...S.plots]){if(p.done)continue;
+  p.members=p.members.filter(id=>active().some(r=>r.id===id));
+  if(p.target!=='me'&&!active().some(r=>r.id===p.target)){endPlot(p,`${p.name} was abandoned. Its target is gone.`);continue}
+  if(p.members.length+(p.you||p.mine?1:0)<2){endPlot(p,`${p.name} fell apart.`);continue}
+  p.prog+=rnd(4,8)*p.members.length+(p.you||p.mine?8:0);
+  if(!p.known&&!p.mine&&Math.random()<.05+.04*(p.members.length-2)+(has('d_inf')?.1:0))revealPlot(p,pick(['An anonymous tip','A waiter who overheard','Marco, delivery','H. Hoffmann']));
+  if((p.mine||p.you)&&p.target!=='me'&&Math.random()<.04*p.members.length){const s=R(p.target);s.rel-=40;S.heat=Math.min(100,S.heat+10);p.members.forEach(id=>addPr(id,p.target,-20));
+    mail(rv(p.target).owner,`I know about ${p.name}`,pick(rv(p.target).angry));endPlot(p,`${rv(p.target).shop} uncovered ${p.name}, and your part in it.`);continue}
+  if(p.prog>=100)applyPlot(p)}}
+// your responses
+function plotAct(id,k){const p=S.plots.find(x=>x.id===id);if(!p)return;const u=unit();const cost={expose:3,bribe:5,sabotage:4,start:6,recruit:3,warn:0,join:0,cancel:0}[k]*u;if(S.pizzas<cost)return;S.pizzas-=cost;
+  if(k==='expose'){p.members.forEach(m=>{R(m).str-=8;R(m).rel-=15;active().forEach(o=>{if(!p.members.includes(o.id))addPr(o.id,m,-15)})});
+    if(p.target!=='me'){R(p.target).rel+=15;p.members.forEach(m=>addPr(m,p.target,-30))}S.exposed++;endPlot(p,`You exposed ${p.name}. ${p.members.map(nm).join(' and ')} are publicly disgraced.`)}
+  if(k==='warn'){R(p.target).rel+=20;p.members.forEach(m=>addPr(m,p.target,-25));p.warned=true;gossip(`${rv(p.target).owner} was warned about ${p.name}.`);logT(`You warned ${rv(p.target).owner}. They are grateful, and ready.`)}
+  if(k==='bribe'){const m=[...p.members].sort((a,b)=>R(b).rel-R(a).rel)[0];const ch=Math.max(.1,Math.min(.9,.3+R(m).rel/150));
+    if(Math.random()<ch){p.members=p.members.filter(x=>x!==m);R(m).rel+=5;S.defects++;logT(`${rv(m).owner} quietly left ${p.name}.`);if(p.members.length<2&&!p.you)endPlot(p,`${p.name} collapsed after ${rv(m).shop} walked out.`)}
+    else{p.members.forEach(x=>R(x).rel-=10);p.prog+=10;logT(`${rv(m).owner} refused your bribe and told the others.`)}}
+  if(k==='sabotage'){if(Math.random()<Math.min(.9,.3*(1+S.heat/100))){p.members.forEach(x=>R(x).rel-=15);logT(`You were caught sabotaging ${p.name}.`)}else logT(`You quietly set ${p.name} back.`);p.prog=Math.max(0,p.prog-40)}
+  if(k==='join'){p.you=true;p.members.forEach(x=>R(x).rel+=8);logT(`You joined ${p.name}. Keep it quiet.`)}
+  if(k==='cancel'){p.members.forEach(x=>R(x).rel-=8);endPlot(p,null);logT(`You called off ${p.name}. Your partners are annoyed.`)}
+  if(k==='recruit'){const c=active().find(o=>!p.members.includes(o.id)&&o.id!==p.target&&R(o.id).rel>=30&&prel(o.id,p.target)<=10);if(c){p.members.push(c.id);logT(`${c.shop} joined ${p.name}.`)}}
+  clampRel();renderTown();tick()}
+function startPlot(target,partner,kind){const u=unit()*6;if(!partner||S.pizzas<u)return;if(R(partner).rel<30||prel(partner,target)>10)return;if(S.plots.some(p=>p.mine&&!p.done&&p.target===target))return;
+  S.pizzas-=u;const p={id:++S.plotSeq,name:'Operation '+pick(OPS),kind,target,members:[partner],prog:0,known:true,mine:true,you:true,warned:false};S.plots.push(p);S.started++;
+  logT(`You and ${rv(partner).shop} launched ${p.name} against ${rv(target).shop}.`);renderTown();tick()}
+UP.push({id:'d_inf',name:'Town informant',cost:1e6,icon:'star',desc:'Conspiracies leak to you much faster.',unlock:s=>s.plotSeq>=1});
+A('plot1','Conspirator','Start a conspiracy.',()=>S.started>=1);
+A('expose1','Whistleblower','Expose a conspiracy.',()=>S.exposed>=1);
+A('defect1','Double agent','Bribe a conspirator into defecting.',()=>S.defects>=1);
+A('hit1','Target practice','Have a conspiracy succeed against you.',()=>S.plotsHit>=1);
+A('web','Web of lies','Have three conspiracies running at once.',()=>S.plots.length>=3);
+A('rall','Bloc politics','See two rivals form an alliance.',()=>Object.keys(S.rall).length>=1);
+
+// public views
+function cellCol(v,al){if(al)return '#ffc23a';return v>=60?'#2f8f3a':v>=20?'#8fbf6a':v>-20?'transparent':v>-50?'#f0b45a':v>-80?'#e0603a':'#b81d16'}
+function renderMatrix(){const act=active();if(act.length<2){$('mx').innerHTML='<tr><td>Not enough pizzerias in town yet.</td></tr>';return}
+  const ids=['me',...act.map(r=>r.id)];const lab=id=>id==='me'?'You':SHORT[id];
+  const val=(a,b)=>a==='me'?R(b).rel:b==='me'?R(a).rel:prel(a,b);const al=(a,b)=>a==='me'?R(b).ally:b==='me'?R(a).ally:rAlly(a,b);
+  $('mx').innerHTML=`<thead><tr><th></th>${ids.map(i=>`<th>${lab(i)}</th>`).join('')}</tr></thead><tbody>${ids.map(a=>`<tr><th>${lab(a)}</th>${ids.map(b=>{if(a===b)return '<td class="d">—</td>';const v=val(a,b),A=al(a,b);
+    const c=cellCol(v,A);return `<td style="background:${c};${c==='transparent'?'':'color:#fff'}" title="${lab(a)} and ${lab(b)}: ${A?'Allies':relLabel(v)} (${Math.round(v)})">${A?'Ally':Math.round(v)}</td>`}).join('')}</tr>`).join('')}</tbody>`}
+function renderPlots(){const u=unit();const now=Date.now();const vis=S.plots.filter(p=>p.known&&!p.done);
+  const card=p=>{const tg=p.target==='me'?'you':rv(p.target).shop;const b=(k,l,c,ok=true)=>`<button class="act${k==='sabotage'||k==='bribe'||k==='join'?' shady':''}" data-pa="${k}" data-p="${p.id}" ${ok&&S.pizzas>=c*u?'':'disabled'}><span>${l}</span><span>${c?fmt(c*u):'free'}</span></button>`;
+    const avgRel=p.members.reduce((a,m)=>a+R(m).rel,0)/p.members.length;
+    const recruitable=active().some(o=>!p.members.includes(o.id)&&o.id!==p.target&&R(o.id).rel>=30&&prel(o.id,p.target)<=10);
+    return `<div class="plot${p.target==='me'?' me':''}${p.mine?' mine':''}"><b>${esc(p.name)}</b> <small>${PK[p.kind]}</small>
+     <p>${p.mine?'Your plot':esc(p.members.map(nm).join(' + '))+(p.you?' + you':'')} → <strong>${esc(tg)}</strong>${p.mine?` with ${esc(p.members.map(nm).join(', '))}`:''}${p.warned?' (target warned)':''}</p>
+     <div class="pbar"><i style="width:${Math.min(100,p.prog)}%"></i></div><small>${Math.round(Math.min(100,p.prog))}% ready</small>
+     <div class="acts2">${p.mine?b('recruit','Recruit another rival',3,recruitable)+b('cancel','Call it off',0):
+       (p.you?'':b('expose','Expose it publicly',3))+(p.target!=='me'&&!p.warned&&!p.you?b('warn',`Warn ${esc(tg)}`,0):'')+(p.you?'':b('bribe','Bribe a member to defect',5))+(p.you?'':b('sabotage','Sabotage it',4))+(p.target!=='me'&&!p.you&&avgRel>=-10?b('join','Join them',0):'')}</div></div>`};
+  const hidden=S.plots.filter(p=>!p.known&&!p.done).length;
+  $('plots').innerHTML=(vis.map(card).join('')||'<p class="hint">No known conspiracies.</p>')+(hidden?`<p class="hint">Your instincts say ${hidden===1?'something is':'several things are'} being planned that you don't know about yet. Spies, dinners and informants uncover plots.</p>`:'');
+  $('gossip').innerHTML=S.gossip.map(g=>`<li>${esc(g)}</li>`).join('')||'<li>Nothing yet.</li>'}
+$('plots').addEventListener('click',e=>{const b=e.target.closest('[data-pa]');if(!b||b.disabled)return;plotAct(+b.dataset.p,b.dataset.pa)});
+
+// ================= offline earnings =================
+if(S.saved){const secs=Math.min((Date.now()-S.saved)/1000,86400);
+  if(secs>60){const got=rawPps()*secs*.1;if(got>0){gain(got);setTimeout(()=>toast(`<b>Welcome back.</b> Your staff baked ${fmt(got)} pizzas while you were away.`),600)}}}
+
+// ================= loop =================
+let lastT=Date.now(),acc=0,acc2=0,aiT=0,twT=0,lastErr=0;
+function step(){const t=Date.now();let dt=(t-lastT)/1000;lastT=t;if(dt<=0)return 0;
+  if(dt>2){ // page was hidden or the browser paused it: catch up
+    const full=Math.min(dt,3600),slow=Math.max(0,Math.min(dt,86400)-3600);const g=pps()*full+rawPps()*slow*.1;gain(g);
+    S.sigCur=SIG.rating;if(dt>30&&g>0)toast(`<b>Caught up ${Math.round(dt)}s</b> while the page was in the background: +${fmt(g)} pizzas.`);
+    for(let i=0;i<Math.min(Math.floor(dt/20),30);i++)safe(rivalAI);dt=1}
+  else gain(pps()*dt);
+  S.sigCur+=(SIG.rating-S.sigCur)*Math.min(1,dt/(has('g_blog')?8:30));
+  acc+=dt;acc2+=dt;
+  if(acc>.1){acc=0;safe(tick)}
+  if(acc2>1){acc2=0;[checkAch,updateTrend,checkStory,checkEvents,letterTick,eventTick].forEach(safe);
+    if(++aiT>=20){aiT=0;safe(rivalAI)}
+    if(++twT>=2){twT=0;safe(()=>{SIG=evalSig();renderMap();renderShare();if(!$('dossier').contains(document.activeElement))renderDossier();renderTown.light()})}}
+  return dt}
+function safe(fn){try{fn()}catch(e){console.error(e);const n=Date.now();if(n-lastErr>30000){lastErr=n;toast(`<b>Something broke</b> (${esc(e.message)}). The game keeps running. Tell Claude this message.`)}}}
+function loop(){let dt=0;try{dt=step()}catch(e){safe(()=>{throw e})}safe(()=>drawKitchen(Math.min(dt,.1),performance.now()));requestAnimationFrame(loop)}
+setInterval(()=>{if(document.hidden)safe(step)},1000);
+S.ach=S.ach.filter(id=>ACH.some(a=>a.id===id));
+checkStory();renderTown();renderMailBadge();
+size();renderBuildings();renderToppings();syncStaff();SIG=evalSig();if(Date.now()>=S.trend.until)setTrend();renderSig();updateTrend();tick();requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
